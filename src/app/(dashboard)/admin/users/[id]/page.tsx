@@ -2,7 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, BookOpen, ImageIcon, ShieldAlert } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, courseTeachers, profiles } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/guards";
+import { isUuid } from "@/lib/ids";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -11,21 +15,9 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { ROLE_LABEL } from "@/config/site";
-import type { Profile } from "@/types/db";
 import { displayName, formatDate, initials } from "@/lib/format";
 
 export const metadata = { title: "User details" };
-
-type CourseAssignment = {
-  role: "main" | "assistant";
-  assigned_at: string;
-  courses: {
-    id: string;
-    title: string;
-    code: string;
-    image_url: string | null;
-  } | null;
-};
 
 const POSITION_LABEL: Record<"main" | "assistant", string> = {
   main: "Main teacher",
@@ -37,24 +29,45 @@ export default async function UserDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
-  const supabase = await createClient();
+  if (!isUuid(id)) notFound();
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, avatar_url, role, blocked, created_at, updated_at")
-    .eq("id", id)
-    .single<Profile>();
+  const [[profile], assignments] = await Promise.all([
+    db
+      .select({
+        id: profiles.id,
+        email: profiles.email,
+        full_name: profiles.full_name,
+        avatar_url: profiles.avatar_url,
+        role: profiles.role,
+        blocked: profiles.blocked,
+        created_at: profiles.created_at,
+        updated_at: profiles.updated_at,
+      })
+      .from(profiles)
+      .where(eq(profiles.id, id))
+      .limit(1),
+    db
+      .select({
+        role: courseTeachers.role,
+        assigned_at: courseTeachers.assigned_at,
+        courses: {
+          id: courses.id,
+          title: courses.title,
+          code: courses.code,
+          image_url: courses.image_url,
+        },
+      })
+      .from(courseTeachers)
+      .innerJoin(courses, eq(courses.id, courseTeachers.course_id))
+      .where(eq(courseTeachers.teacher_id, id))
+      .orderBy(asc(courses.title)),
+  ]);
 
   if (!profile) notFound();
 
-  const { data: assignments } = await supabase
-    .from("course_teachers")
-    .select("role, assigned_at, courses(id, title, code, image_url)")
-    .eq("teacher_id", id)
-    .returns<CourseAssignment[]>();
-
-  const courseList = (assignments ?? []).filter((a) => a.courses !== null);
+  const courseList = assignments;
 
   const name = displayName(profile);
   const canTeach = profile.role === "teacher" || profile.role === "admin";
@@ -144,7 +157,7 @@ export default async function UserDetailPage({
             ) : (
               <ul className="divide-y divide-border">
                 {courseList.map((a) => {
-                  const course = a.courses!;
+                  const course = a.courses;
                   return (
                     <li key={course.id}>
                       <Link

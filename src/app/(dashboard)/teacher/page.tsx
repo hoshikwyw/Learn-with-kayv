@@ -8,8 +8,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, courseTeachers } from "@/db/schema";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { PageHeader } from "@/components/layout/page-header";
 import { siteConfig } from "@/config/site";
 import { CourseCover } from "@/components/courses/course-cover";
@@ -31,17 +33,21 @@ export default async function TeacherOverviewPage() {
   const { user } = await getCurrentUserAndProfile();
   if (!user) redirect("/login");
 
-  const supabase = await createClient();
-  const { data: assignments } = await supabase
-    .from("course_teachers")
-    .select(
-      "role, courses!inner(id, code, title, description, image_url)",
-    )
-    .eq("teacher_id", user.id)
-    .order("role", { ascending: true })
-    .returns<AssignmentRow[]>();
-
-  const items = assignments ?? [];
+  const items: AssignmentRow[] = await db
+    .select({
+      role: courseTeachers.role,
+      courses: {
+        id: courses.id,
+        code: courses.code,
+        title: courses.title,
+        description: courses.description,
+        image_url: courses.image_url,
+      },
+    })
+    .from(courseTeachers)
+    .innerJoin(courses, eq(courses.id, courseTeachers.course_id))
+    .where(eq(courseTeachers.teacher_id, user.id))
+    .orderBy(asc(courseTeachers.role), asc(courses.title));
 
   return (
     <>

@@ -3,32 +3,49 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClient } from "@/lib/supabase/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, grades, profiles } from "@/db/schema";
+import { authorizeCourseStaff } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata = { title: "Add grade" };
 
 async function addGrade(formData: FormData) {
   "use server";
-  const studentEmail = String(formData.get("student_email") ?? "").trim();
-  const courseCode = String(formData.get("course_code") ?? "").trim();
-  const score = Number(formData.get("score") ?? 0);
-  if (!studentEmail || !courseCode || Number.isNaN(score)) return;
+  const studentEmail = String(formData.get("student_email") ?? "")
+    .trim()
+    .toLowerCase();
+  // Codes are stored upper-cased (see createCourseAction).
+  const courseCode = String(formData.get("course_code") ?? "")
+    .trim()
+    .toUpperCase();
+  const score = Number(formData.get("score") ?? Number.NaN);
+  if (!studentEmail || !courseCode) return;
+  if (!Number.isFinite(score) || score < 0 || score > 100) return;
 
-  const supabase = await createClient();
-  const { data: user } = await supabase.auth.getUser();
-  if (!user.user) return;
-
-  const [{ data: student }, { data: course }] = await Promise.all([
-    supabase.from("profiles").select("id").eq("email", studentEmail).single(),
-    supabase.from("courses").select("id").eq("code", courseCode).single(),
+  const [[student], [course]] = await Promise.all([
+    db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(and(eq(profiles.email, studentEmail), eq(profiles.role, "student")))
+      .limit(1),
+    db
+      .select({ id: courses.id })
+      .from(courses)
+      .where(eq(courses.code, courseCode))
+      .limit(1),
   ]);
   if (!student || !course) return;
 
-  await supabase.from("grades").insert({
+  // Admin, or a teacher assigned to this course (the old RLS insert rule).
+  const auth = await authorizeCourseStaff(course.id);
+  if (!auth.ok) return;
+
+  await db.insert(grades).values({
     student_id: student.id,
     course_id: course.id,
-    teacher_id: user.user.id,
+    teacher_id: auth.user.id,
     score,
   });
   revalidatePath("/teacher/grades");

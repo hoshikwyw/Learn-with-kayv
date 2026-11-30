@@ -28,10 +28,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import { asc, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  aboutItems as aboutItemsTable,
+  courses,
+  featuredTeachers as featuredTeachersTable,
+  newsItems,
+} from "@/db/schema";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
+import { asHero, asIdList, getSettings } from "@/lib/site-settings";
+import { isUuid } from "@/lib/ids";
 import { ROLE_HOME } from "@/types/db";
-import { HERO_DEFAULT, type Hero } from "@/config/site";
 import { formatDate, initials } from "@/lib/format";
 import { CourseCover } from "@/components/courses/course-cover";
 
@@ -50,7 +58,6 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Clock,
 };
 
-type AboutItem = { id: string; icon: string; title: string; body: string };
 type NewsItem = {
   id: string;
   title: string;
@@ -65,56 +72,72 @@ type Course = {
   description: string | null;
   image_url: string | null;
 };
-type FeaturedTeacher = {
-  id: string;
-  full_name: string;
-  avatar_url: string | null;
-  bio: string;
-};
 
 export default async function LandingPage() {
-  const supabase = await createClient();
-
   // 1 round-trip for ALL three site_settings keys instead of 3 separate calls.
   // The user/profile fetch is cached (deduped with the marketing layout).
-  const [
-    sessionData,
-    settingsResp,
-    aboutResp,
-    featuredTeachersResp,
-  ] = await Promise.all([
-    getCurrentUserAndProfile(),
-    supabase
-      .from("site_settings")
-      .select("key, value")
-      .in("key", ["hero", "featured_news_ids", "featured_course_ids"])
-      .returns<{ key: string; value: unknown }[]>(),
-    supabase.from("about_items").select("id, icon, title, body").order("display_order", { ascending: true }).returns<AboutItem[]>(),
-    supabase.from("featured_teachers").select("id, full_name, avatar_url, bio").order("display_order", { ascending: true }).returns<FeaturedTeacher[]>(),
-  ]);
+  const [sessionData, settings, aboutItems, featuredTeachers] =
+    await Promise.all([
+      getCurrentUserAndProfile(),
+      getSettings(["hero", "featured_news_ids", "featured_course_ids"]),
+      db
+        .select({
+          id: aboutItemsTable.id,
+          icon: aboutItemsTable.icon,
+          title: aboutItemsTable.title,
+          body: aboutItemsTable.body,
+        })
+        .from(aboutItemsTable)
+        .orderBy(asc(aboutItemsTable.display_order)),
+      db
+        .select({
+          id: featuredTeachersTable.id,
+          full_name: featuredTeachersTable.full_name,
+          avatar_url: featuredTeachersTable.avatar_url,
+          bio: featuredTeachersTable.bio,
+        })
+        .from(featuredTeachersTable)
+        .orderBy(asc(featuredTeachersTable.display_order)),
+    ]);
 
-  const settingsMap = new Map(
-    (settingsResp.data ?? []).map((row) => [row.key, row.value]),
-  );
-  const hero = (settingsMap.get("hero") as Hero | undefined) ?? HERO_DEFAULT;
-  const featuredNewsIds = Array.isArray(settingsMap.get("featured_news_ids"))
-    ? (settingsMap.get("featured_news_ids") as string[])
-    : [];
-  const featuredCourseIds = Array.isArray(settingsMap.get("featured_course_ids"))
-    ? (settingsMap.get("featured_course_ids") as string[])
-    : [];
-  const aboutItems = aboutResp.data ?? [];
-  const featuredTeachers = featuredTeachersResp.data ?? [];
+  const hero = asHero(settings.hero);
+  // Ignore anything that isn't a uuid so a bad value can't break the query.
+  const featuredNewsIds = asIdList(settings.featured_news_ids).filter(isUuid);
+  const featuredCourseIds = asIdList(settings.featured_course_ids).filter(isUuid);
 
   const dashboardHref = sessionData.profile
     ? ROLE_HOME[sessionData.profile.role]
     : null;
 
   // Fetch the actual featured news + courses preserving id-array order
-  const [featuredNews, featuredCourses] = await Promise.all([
-    fetchByIds<NewsItem>(supabase, "news_items", "id, title, body, published_on, image_url", featuredNewsIds),
-    fetchByIds<Course>(supabase, "courses", "id, code, title, description, image_url", featuredCourseIds),
+  const [newsRows, courseRows] = await Promise.all([
+    featuredNewsIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({
+            id: newsItems.id,
+            title: newsItems.title,
+            body: newsItems.body,
+            published_on: newsItems.published_on,
+            image_url: newsItems.image_url,
+          })
+          .from(newsItems)
+          .where(inArray(newsItems.id, featuredNewsIds)),
+    featuredCourseIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({
+            id: courses.id,
+            code: courses.code,
+            title: courses.title,
+            description: courses.description,
+            image_url: courses.image_url,
+          })
+          .from(courses)
+          .where(inArray(courses.id, featuredCourseIds)),
   ]);
+  const featuredNews: NewsItem[] = inIdOrder(newsRows, featuredNewsIds);
+  const featuredCourses: Course[] = inIdOrder(courseRows, featuredCourseIds);
 
   return (
     <>
@@ -299,20 +322,8 @@ export default async function LandingPage() {
   );
 }
 
-async function fetchByIds<T extends { id: string }>(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  table: string,
-  columns: string,
-  ids: string[],
-): Promise<T[]> {
-  if (ids.length === 0) return [];
-  const { data } = await supabase
-    .from(table)
-    .select(columns)
-    .in("id", ids)
-    .returns<T[]>();
-  if (!data) return [];
-  // Preserve order of `ids`
-  const byId = new Map(data.map((d) => [d.id, d]));
+/** Re-orders `rows` to match `ids` (the admin's featured order), dropping misses. */
+function inIdOrder<T extends { id: string }>(rows: T[], ids: string[]): T[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.map((id) => byId.get(id)).filter((x): x is T => Boolean(x));
 }

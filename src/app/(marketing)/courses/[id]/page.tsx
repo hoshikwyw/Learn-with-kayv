@@ -6,26 +6,37 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import { cache } from "react";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  courses,
+  courseTeachers,
+  lessons as lessonsTable,
+  profiles,
+} from "@/db/schema";
+import { getEnrollmentStatuses } from "@/db/queries/courses";
+import { isUuid } from "@/lib/ids";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import { initials } from "@/lib/format";
 
-type Lesson = {
-  id: string;
-  title: string;
-  video_url: string | null;
-  display_order: number;
-};
-
-type CourseTeacher = {
-  role: string;
-  profiles: {
-    id: string;
-    full_name: string | null;
-    avatar_url: string | null;
-  } | null;
-};
+/** Deduped across generateMetadata and the page within one request. */
+const getCourse = cache(async (id: string) => {
+  if (!isUuid(id)) return null;
+  const [course] = await db
+    .select({
+      id: courses.id,
+      code: courses.code,
+      title: courses.title,
+      description: courses.description,
+      image_url: courses.image_url,
+    })
+    .from(courses)
+    .where(eq(courses.id, id))
+    .limit(1);
+  return course ?? null;
+});
 
 export async function generateMetadata({
   params,
@@ -33,13 +44,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("courses")
-    .select("title")
-    .eq("id", id)
-    .single();
-  return { title: data?.title ?? "Course" };
+  const course = await getCourse(id);
+  return { title: course?.title ?? "Course" };
 }
 
 export default async function PublicCourseDetailPage({
@@ -48,50 +54,49 @@ export default async function PublicCourseDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
   const { user, profile } = await getCurrentUserAndProfile();
 
   const isStudent = profile?.role === "student";
 
-  const [courseResp, lessonsResp, enrollmentResp] = await Promise.all([
-    supabase
-      .from("courses")
-      .select(
-        "id, code, title, description, image_url, course_teachers(role, profiles(id, full_name, avatar_url))",
-      )
-      .eq("id", id)
-      .single(),
-    supabase
-      .from("lessons")
-      .select("id, title, video_url, display_order")
-      .eq("course_id", id)
-      .order("display_order")
-      .returns<Lesson[]>(),
+  const [course, lessons, teacherRows, enrollmentStatus] = await Promise.all([
+    getCourse(id),
+    // Lesson outline is for signed-in users only, as under the old RLS policy.
+    user && isUuid(id)
+      ? db
+          .select({
+            id: lessonsTable.id,
+            title: lessonsTable.title,
+            video_url: lessonsTable.video_url,
+          })
+          .from(lessonsTable)
+          .where(eq(lessonsTable.course_id, id))
+          .orderBy(asc(lessonsTable.display_order), asc(lessonsTable.created_at))
+      : Promise.resolve([]),
+    isUuid(id)
+      ? db
+          // Public page: name + avatar only, never email.
+          .select({
+            role: courseTeachers.role,
+            profiles: {
+              id: profiles.id,
+              full_name: profiles.full_name,
+              avatar_url: profiles.avatar_url,
+            },
+          })
+          .from(courseTeachers)
+          .innerJoin(profiles, eq(profiles.id, courseTeachers.teacher_id))
+          .where(eq(courseTeachers.course_id, id))
+          .orderBy(asc(profiles.full_name))
+      : Promise.resolve([]),
     isStudent && user
-      ? supabase
-          .from("student_enrollments")
-          .select("course_id, status")
-          .eq("student_id", user.id)
-          .eq("course_id", id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+      ? getEnrollmentStatuses(user.id).then((m) => m.get(id) ?? null)
+      : Promise.resolve(null),
   ]);
 
-  if (!courseResp.data) notFound();
+  if (!course) notFound();
 
-  const course = courseResp.data;
-  const lessons = lessonsResp.data ?? [];
-  const enrollmentStatus = (enrollmentResp.data?.status ?? null) as
-    | "pending"
-    | "approved"
-    | "declined"
-    | null;
-
-  const teachers = (
-    course.course_teachers as unknown as CourseTeacher[]
-  )?.filter((t) => t.profiles);
-  const mainTeacher = teachers?.find((t) => t.role === "main");
-  const assistants = teachers?.filter((t) => t.role === "assistant") ?? [];
+  const mainTeacher = teacherRows.find((t) => t.role === "main");
+  const assistants = teacherRows.filter((t) => t.role === "assistant");
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-12">
@@ -208,7 +213,7 @@ export default async function PublicCourseDetailPage({
               <Separator />
 
               {/* Teachers */}
-              {teachers && teachers.length > 0 && (
+              {teacherRows.length > 0 && (
                 <div className="flex flex-col gap-3">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Instructors
@@ -267,7 +272,7 @@ export default async function PublicCourseDetailPage({
                 </div>
               )}
 
-              {(!teachers || teachers.length === 0) && (
+              {teacherRows.length === 0 && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <User className="size-4" />
                   No instructor assigned yet.

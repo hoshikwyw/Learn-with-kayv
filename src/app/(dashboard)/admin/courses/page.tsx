@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { BookOpen, ChevronRight } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, courseTeachers, profiles } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/guards";
 import { CreateCourseDialog } from "./create-course-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { siteConfig } from "@/config/site";
@@ -9,17 +12,26 @@ import { EmptyState } from "@/components/ui/empty-state";
 export const metadata = { title: "Courses" };
 
 export default async function AdminCoursesPage() {
-  const supabase = await createClient();
-  const { data: courses } = await supabase
-    .from("courses")
-    .select("id, title, code, created_at, course_teachers(role, profiles(full_name))")
-    .order("created_at", { ascending: false });
+  await requireAdmin();
 
-  const list = (courses ?? []).map((c) => {
-    const main = (c.course_teachers as unknown as { role: string; profiles: { full_name: string | null } | null }[])
-      ?.find((t) => t.role === "main");
-    return { ...c, teacherName: main?.profiles?.full_name ?? null };
-  });
+  // Each course plus its main teacher's name (at most one: unique index).
+  const list = await db
+    .select({
+      id: courses.id,
+      title: courses.title,
+      code: courses.code,
+      teacherName: profiles.full_name,
+    })
+    .from(courses)
+    .leftJoin(
+      courseTeachers,
+      and(
+        eq(courseTeachers.course_id, courses.id),
+        eq(courseTeachers.role, "main"),
+      ),
+    )
+    .leftJoin(profiles, eq(profiles.id, courseTeachers.teacher_id))
+    .orderBy(desc(courses.created_at));
 
   return (
     <>

@@ -2,8 +2,11 @@ import Link from "next/link";
 import { BookOpen, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import {
+  getCourseCatalog,
+  getEnrollmentStatuses,
+} from "@/db/queries/courses";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import type { EnrollmentStatus } from "@/types/db";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,51 +14,17 @@ import { CourseCover } from "@/components/courses/course-cover";
 
 export const metadata = { title: "Courses" };
 
-type Course = {
-  id: string;
-  code: string;
-  title: string;
-  description: string | null;
-  image_url: string | null;
-  course_teachers: {
-    role: string;
-    profiles: { full_name: string | null } | null;
-  }[];
-};
-
 export default async function PublicCoursesPage() {
-  const supabase = await createClient();
   const { user, profile } = await getCurrentUserAndProfile();
 
   const isStudent = profile?.role === "student";
 
-  const [{ data: courses }, enrollmentsResp] = await Promise.all([
-    supabase
-      .from("courses")
-      .select(
-        "id, code, title, description, image_url, course_teachers(role, profiles(full_name))",
-      )
-      .order("title")
-      .returns<Course[]>(),
+  const [list, enrollmentMap] = await Promise.all([
+    getCourseCatalog(),
     isStudent && user
-      ? supabase
-          .from("student_enrollments")
-          .select("course_id, status")
-          .eq("student_id", user.id)
-      : Promise.resolve({ data: [] }),
+      ? getEnrollmentStatuses(user.id)
+      : Promise.resolve(new Map<string, EnrollmentStatus>()),
   ]);
-
-  const enrollmentMap = new Map(
-    (enrollmentsResp.data ?? []).map((e) => [
-      e.course_id,
-      e.status as EnrollmentStatus,
-    ]),
-  );
-
-  const list = (courses ?? []).map((c) => {
-    const main = c.course_teachers?.find((t) => t.role === "main");
-    return { ...c, teacherName: main?.profiles?.full_name ?? null };
-  });
 
   return (
     <div className="mx-auto w-full max-w-7xl px-6 py-16">

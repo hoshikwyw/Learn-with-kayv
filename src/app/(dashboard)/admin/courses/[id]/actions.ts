@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, courseTeachers, profiles } from "@/db/schema";
+import { dbErrorMessage, isUniqueViolation } from "@/db/errors";
 import { uploadImage, validateImage } from "@/lib/storage";
 import { authorize, requireAdmin } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
@@ -34,7 +37,13 @@ export async function uploadCourseImageAction(
   }
   if (validation.kind === "error") return { error: validation.message };
 
-  const supabase = await createClient();
+  const [course] = await db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  if (!course) return { error: "Course not found." };
+
   const result = await uploadImage(
     "course-images",
     courseId,
@@ -43,12 +52,10 @@ export async function uploadCourseImageAction(
   );
   if (!result.ok) return { error: result.error };
 
-  const { error } = await supabase
-    .from("courses")
-    .update({ image_url: result.publicUrl })
-    .eq("id", courseId);
-
-  if (error) return { error: error.message };
+  await db
+    .update(courses)
+    .set({ image_url: result.publicUrl })
+    .where(eq(courses.id, courseId));
 
   bump(courseId);
   return { success: "Course image updated." };
@@ -71,13 +78,10 @@ export async function updateCourseDescriptionAction(
     return { error: "Description must be 2000 characters or fewer." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("courses")
-    .update({ description: description || null })
-    .eq("id", courseId);
-
-  if (error) return { error: error.message };
+  await db
+    .update(courses)
+    .set({ description: description || null })
+    .where(eq(courses.id, courseId));
 
   bump(courseId);
   return { success: "Description saved." };
@@ -103,25 +107,23 @@ export async function assignTeacherAction(
     return { error: "Role must be main or assistant." };
   }
 
-  const supabase = await createClient();
-
   // Guardrail: confirm the picked profile is actually a teacher.
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", teacherId)
-    .single<{ role: string }>();
+  const [profile] = await db
+    .select({ role: profiles.role })
+    .from(profiles)
+    .where(eq(profiles.id, teacherId))
+    .limit(1);
   if (!profile || (profile.role !== "teacher" && profile.role !== "admin")) {
     return { error: "Selected user is not a teacher or admin." };
   }
 
-  const { error } = await supabase
-    .from("course_teachers")
-    .insert({ course_id: courseId, teacher_id: teacherId, role });
-
-  if (error) {
-    // 23505 = unique violation (either teacher already assigned, or "main" slot taken)
-    if (error.code === "23505") {
+  try {
+    await db
+      .insert(courseTeachers)
+      .values({ course_id: courseId, teacher_id: teacherId, role });
+  } catch (err) {
+    // Unique violation: either already assigned, or the "main" slot is taken.
+    if (isUniqueViolation(err)) {
       if (role === "main") {
         return {
           error:
@@ -130,7 +132,7 @@ export async function assignTeacherAction(
       }
       return { error: "This teacher is already assigned to the course." };
     }
-    return { error: error.message };
+    return { error: dbErrorMessage(err) };
   }
 
   bump(courseId);
@@ -144,12 +146,14 @@ export async function unassignTeacherAction(formData: FormData) {
   const teacherId = String(formData.get("teacher_id") ?? "");
   if (!courseId || !teacherId) return;
 
-  const supabase = await createClient();
-  await supabase
-    .from("course_teachers")
-    .delete()
-    .eq("course_id", courseId)
-    .eq("teacher_id", teacherId);
+  await db
+    .delete(courseTeachers)
+    .where(
+      and(
+        eq(courseTeachers.course_id, courseId),
+        eq(courseTeachers.teacher_id, teacherId),
+      ),
+    );
 
   bump(courseId);
 }

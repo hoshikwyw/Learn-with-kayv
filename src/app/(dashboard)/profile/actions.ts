@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { featuredTeachers, profiles } from "@/db/schema";
 import { uploadImage, validateImage } from "@/lib/storage";
 import { authorize } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
@@ -26,10 +28,10 @@ export async function updateProfileAction(
     return { error: "Full name must be 100 characters or fewer." };
   }
 
-  const supabase = await createClient();
   const validation = validateImage(file, AVATAR_MAX_BYTES);
   if (validation.kind === "error") return { error: validation.message };
 
+  // Only these two columns: role/blocked/email are never user-editable.
   const updates: { full_name: string; avatar_url?: string } = {
     full_name: fullName,
   };
@@ -45,19 +47,14 @@ export async function updateProfileAction(
     updates.avatar_url = result.publicUrl;
   }
 
-  const { error } = await supabase
-    .from("profiles")
-    .update(updates)
-    .eq("id", user.id);
-
-  if (error) return { error: error.message };
+  await db.update(profiles).set(updates).where(eq(profiles.id, user.id));
 
   // If avatar changed and this teacher is featured, keep the snapshot in sync.
   if (updates.avatar_url) {
-    await supabase
-      .from("featured_teachers")
-      .update({ avatar_url: updates.avatar_url })
-      .eq("profile_id", user.id);
+    await db
+      .update(featuredTeachers)
+      .set({ avatar_url: updates.avatar_url })
+      .where(eq(featuredTeachers.profile_id, user.id));
   }
 
   revalidatePath("/profile");

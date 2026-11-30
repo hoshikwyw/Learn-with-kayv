@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Brand } from "@/components/brand/brand";
 import { copyright, siteConfig } from "@/config/site";
 import { displayName, initials } from "@/lib/format";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { ROLE_HOME } from "@/types/db";
 
 export default async function MarketingLayout({

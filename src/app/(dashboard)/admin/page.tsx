@@ -1,31 +1,29 @@
 import { Users, BookOpen, GraduationCap } from "lucide-react";
+import { count, sql } from "drizzle-orm";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/db";
+import { profiles } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata = { title: "Admin dashboard" };
 
 export default async function AdminOverviewPage() {
-  const supabase = await createClient();
+  await requireAdmin();
 
-  // These queries will return `count: 0` until you run the SQL migration.
-  const [{ count: userCount }, { count: teacherCount }, { count: studentCount }] =
-    await Promise.all([
-      supabase.from("profiles").select("*", { count: "exact", head: true }),
-      supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("role", "teacher"),
-      supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("role", "student"),
-    ]);
+  // One round-trip for all three numbers.
+  const [totals] = await db
+    .select({
+      users: count(),
+      teachers: sql<number>`count(*) filter (where ${profiles.role} = 'teacher')`.mapWith(Number),
+      students: sql<number>`count(*) filter (where ${profiles.role} = 'student')`.mapWith(Number),
+    })
+    .from(profiles);
 
   const stats = [
-    { label: "Total users", value: userCount ?? 0, icon: Users },
-    { label: "Teachers", value: teacherCount ?? 0, icon: GraduationCap },
-    { label: "Students", value: studentCount ?? 0, icon: BookOpen },
+    { label: "Total users", value: totals?.users ?? 0, icon: Users },
+    { label: "Teachers", value: totals?.teachers ?? 0, icon: GraduationCap },
+    { label: "Students", value: totals?.students ?? 0, icon: BookOpen },
   ];
 
   return (

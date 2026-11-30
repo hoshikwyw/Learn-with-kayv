@@ -13,16 +13,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, profiles, studentEnrollments } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/guards";
 import { approveEnrollmentAction, declineEnrollmentAction } from "./actions";
 import { displayName, formatDate, initials } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
+import type { EnrollmentStatus } from "@/types/db";
 
 export const metadata = { title: "Enrollments" };
 
 type EnrollmentRow = {
-  status: "pending" | "approved" | "declined";
-  enrolled_at: string;
+  status: EnrollmentStatus;
+  enrolled_at: Date;
   profiles: {
     id: string;
     full_name: string | null;
@@ -55,17 +59,28 @@ const STATUS_CONFIG = {
 };
 
 export default async function AdminEnrollmentsPage() {
-  const supabase = await createClient();
+  await requireAdmin();
 
-  const { data: enrollments } = await supabase
-    .from("student_enrollments")
-    .select(
-      "status, enrolled_at, profiles!student_id(id, full_name, email, avatar_url), courses!course_id(id, code, title)",
-    )
-    .order("enrolled_at", { ascending: false })
-    .returns<EnrollmentRow[]>();
-
-  const all = enrollments ?? [];
+  const all: EnrollmentRow[] = await db
+    .select({
+      status: studentEnrollments.status,
+      enrolled_at: studentEnrollments.enrolled_at,
+      profiles: {
+        id: profiles.id,
+        full_name: profiles.full_name,
+        email: profiles.email,
+        avatar_url: profiles.avatar_url,
+      },
+      courses: {
+        id: courses.id,
+        code: courses.code,
+        title: courses.title,
+      },
+    })
+    .from(studentEnrollments)
+    .innerJoin(profiles, eq(profiles.id, studentEnrollments.student_id))
+    .innerJoin(courses, eq(courses.id, studentEnrollments.course_id))
+    .orderBy(desc(studentEnrollments.enrolled_at));
   const pending = all.filter((e) => e.status === "pending");
   const approved = all.filter((e) => e.status === "approved");
   const declined = all.filter((e) => e.status === "declined");

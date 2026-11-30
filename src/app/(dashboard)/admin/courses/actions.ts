@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/db";
+import { courses } from "@/db/schema";
+import { dbErrorMessage, isUniqueViolation } from "@/db/errors";
 import { authorize } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
@@ -19,14 +21,13 @@ export async function createCourseAction(
     return { error: "Title and code are required." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("courses").insert({ title, code });
-
-  if (error) {
+  try {
+    await db.insert(courses).values({ title, code });
+  } catch (err) {
     return {
-      error: error.code === "23505"
+      error: isUniqueViolation(err)
         ? `Course code "${code}" is already taken.`
-        : error.message,
+        : dbErrorMessage(err),
     };
   }
 

@@ -7,7 +7,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { displayName } from "@/lib/format";
 
 export default async function DashboardLayout({

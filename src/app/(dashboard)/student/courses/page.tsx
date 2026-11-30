@@ -1,52 +1,23 @@
 import { BookOpen } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCourseCatalog,
+  getEnrollmentStatuses,
+} from "@/db/queries/courses";
 import { requireUser } from "@/lib/auth/guards";
 import { EnrollButton } from "@/components/courses/enroll-button";
-import type { EnrollmentStatus } from "@/types/db";
 import { PageHeader } from "@/components/layout/page-header";
 import { siteConfig } from "@/config/site";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata = { title: "Courses" };
 
-type CourseRow = {
-  id: string;
-  code: string;
-  title: string;
-  description: string | null;
-  course_teachers: {
-    role: string;
-    profiles: { full_name: string | null } | null;
-  }[];
-};
-
 export default async function StudentCoursesPage() {
   const { user } = await requireUser();
-  const supabase = await createClient();
 
-  const [{ data: courses }, { data: enrollments }] = await Promise.all([
-    supabase
-      .from("courses")
-      .select("id, code, title, description, course_teachers(role, profiles(full_name))")
-      .order("title")
-      .returns<CourseRow[]>(),
-    supabase
-      .from("student_enrollments")
-      .select("course_id, status")
-      .eq("student_id", user.id),
+  const [list, enrollmentMap] = await Promise.all([
+    getCourseCatalog(),
+    getEnrollmentStatuses(user.id),
   ]);
-
-  const enrollmentMap = new Map(
-    (enrollments ?? []).map((e) => [
-      e.course_id,
-      e.status as EnrollmentStatus,
-    ]),
-  );
-
-  const list = (courses ?? []).map((c) => {
-    const main = c.course_teachers?.find((t) => t.role === "main");
-    return { ...c, teacherName: main?.profiles?.full_name ?? null };
-  });
 
   return (
     <>

@@ -10,102 +10,65 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { createClient } from "@/lib/supabase/server";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, profiles } from "@/db/schema";
+import {
+  getApprovedStudents,
+  getCourseLessons,
+  getCourseTeachers,
+} from "@/db/queries/courses";
+import { requireAdmin } from "@/lib/auth/guards";
+import { isUuid } from "@/lib/ids";
 import { LessonsSection } from "@/components/lessons/lessons-section";
-import type { Lesson } from "@/components/lessons/lesson-row";
 import { CourseImageUpload } from "./course-image-upload";
 import { DescriptionEdit } from "./description-edit";
-import {
-  TeacherAssignment,
-  type AssignedTeacher,
-  type AvailableTeacher,
-} from "./teacher-assignment";
-import {
-  EnrolledStudents,
-  type EnrolledStudent,
-} from "@/components/dashboard/enrolled-students";
+import { TeacherAssignment } from "./teacher-assignment";
+import { EnrolledStudents } from "@/components/dashboard/enrolled-students";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
-
-type Course = {
-  id: string;
-  code: string;
-  title: string;
-  description: string | null;
-  image_url: string | null;
-  created_at: string;
-};
-
-type AssignmentRow = {
-  teacher_id: string;
-  role: "main" | "assistant";
-  profiles: {
-    full_name: string | null;
-    email: string;
-    avatar_url: string | null;
-  };
-};
 
 export default async function CourseDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
-  const supabase = await createClient();
+  if (!isUuid(id)) notFound();
 
-  const [courseResp, assignmentsResp, allTeachersResp, lessonsResp, enrolledResp] = await Promise.all([
-    supabase
-      .from("courses")
-      .select("id, code, title, description, image_url, created_at")
-      .eq("id", id)
-      .single<Course>(),
-    supabase
-      .from("course_teachers")
-      .select(
-        "teacher_id, role, profiles!inner(full_name, email, avatar_url)",
-      )
-      .eq("course_id", id)
-      .order("role", { ascending: true })
-      .returns<AssignmentRow[]>(),
-    supabase
-      .from("profiles")
-      .select("id, full_name, email, avatar_url")
-      .eq("role", "teacher")
-      .order("full_name", { ascending: true })
-      .returns<AvailableTeacher[]>(),
-    supabase
-      .from("lessons")
-      .select("id, course_id, title, body, video_url, display_order")
-      .eq("course_id", id)
-      .order("display_order", { ascending: true })
-      .returns<Lesson[]>(),
-    supabase
-      .from("student_enrollments")
-      .select("student_id, enrolled_at, profiles!student_id(full_name, email, avatar_url)")
-      .eq("course_id", id)
-      .eq("status", "approved")
-      .order("enrolled_at", { ascending: true })
-      .returns<EnrolledStudent[]>(),
+  const [[course], assigned, allTeachers, lessonList, enrolled] = await Promise.all([
+    db
+      .select({
+        id: courses.id,
+        code: courses.code,
+        title: courses.title,
+        description: courses.description,
+        image_url: courses.image_url,
+        created_at: courses.created_at,
+      })
+      .from(courses)
+      .where(eq(courses.id, id))
+      .limit(1),
+    getCourseTeachers(id),
+    db
+      .select({
+        id: profiles.id,
+        full_name: profiles.full_name,
+        email: profiles.email,
+        avatar_url: profiles.avatar_url,
+      })
+      .from(profiles)
+      .where(eq(profiles.role, "teacher"))
+      .orderBy(asc(profiles.full_name)),
+    getCourseLessons(id),
+    getApprovedStudents(id),
   ]);
 
-  const course = courseResp.data;
   if (!course) notFound();
 
-  const assignedRows = assignmentsResp.data ?? [];
-  const assignedIds = new Set(assignedRows.map((r) => r.teacher_id));
-
-  const assigned: AssignedTeacher[] = assignedRows.map((r) => ({
-    teacher_id: r.teacher_id,
-    role: r.role,
-    full_name: r.profiles.full_name,
-    email: r.profiles.email,
-    avatar_url: r.profiles.avatar_url,
-  }));
-
-  const available = (allTeachersResp.data ?? []).filter(
-    (t) => !assignedIds.has(t.id),
-  );
+  const assignedIds = new Set(assigned.map((r) => r.teacher_id));
+  const available = allTeachers.filter((t) => !assignedIds.has(t.id));
 
   return (
     <>
@@ -197,7 +160,7 @@ export default async function CourseDetailPage({
           <CardContent>
             <LessonsSection
               courseId={course.id}
-              lessons={lessonsResp.data ?? []}
+              lessons={lessonList}
               canEdit={true}
             />
           </CardContent>
@@ -214,7 +177,7 @@ export default async function CourseDetailPage({
             </div>
           </CardHeader>
           <CardContent>
-            <EnrolledStudents students={enrolledResp.data ?? []} />
+            <EnrolledStudents students={enrolled} />
           </CardContent>
         </Card>
       </div>

@@ -11,23 +11,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, courseTeachers } from "@/db/schema";
+import { getApprovedStudents, getCourseLessons } from "@/db/queries/courses";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
+import { isUuid } from "@/lib/ids";
 import { LessonsSection } from "@/components/lessons/lessons-section";
-import type { Lesson } from "@/components/lessons/lesson-row";
-import {
-  EnrolledStudents,
-  type EnrolledStudent,
-} from "@/components/dashboard/enrolled-students";
+import { EnrolledStudents } from "@/components/dashboard/enrolled-students";
 import { PageHeader } from "@/components/layout/page-header";
-
-type Course = {
-  id: string;
-  code: string;
-  title: string;
-  description: string | null;
-  image_url: string | null;
-};
 
 export default async function TeacherCourseDetailPage({
   params,
@@ -35,46 +27,44 @@ export default async function TeacherCourseDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const { user } = await getCurrentUserAndProfile();
   if (!user) redirect("/login");
 
-  const supabase = await createClient();
-
-  // Confirm the teacher is assigned to this course (defense in depth — RLS gates writes anyway)
-  const { data: assignment } = await supabase
-    .from("course_teachers")
-    .select("role")
-    .eq("course_id", id)
-    .eq("teacher_id", user.id)
-    .maybeSingle<{ role: "main" | "assistant" }>();
+  // Only teachers assigned to this course may see it — this is now the only
+  // thing keeping its roster private (there is no RLS behind it).
+  const [assignment] = await db
+    .select({ role: courseTeachers.role })
+    .from(courseTeachers)
+    .where(
+      and(
+        eq(courseTeachers.course_id, id),
+        eq(courseTeachers.teacher_id, user.id),
+      ),
+    )
+    .limit(1);
 
   if (!assignment) {
     redirect("/teacher");
   }
 
-  const [courseResp, lessonsResp, enrolledResp] = await Promise.all([
-    supabase
-      .from("courses")
-      .select("id, code, title, description, image_url")
-      .eq("id", id)
-      .single<Course>(),
-    supabase
-      .from("lessons")
-      .select("id, course_id, title, body, video_url, display_order")
-      .eq("course_id", id)
-      .order("display_order", { ascending: true })
-      .returns<Lesson[]>(),
-    supabase
-      .from("student_enrollments")
-      .select("student_id, enrolled_at, profiles!student_id(full_name, email, avatar_url)")
-      .eq("course_id", id)
-      .eq("status", "approved")
-      .order("enrolled_at", { ascending: true })
-      .returns<EnrolledStudent[]>(),
+  const [[course], lessonList, enrolled] = await Promise.all([
+    db
+      .select({
+        id: courses.id,
+        code: courses.code,
+        title: courses.title,
+        description: courses.description,
+        image_url: courses.image_url,
+      })
+      .from(courses)
+      .where(eq(courses.id, id))
+      .limit(1),
+    getCourseLessons(id),
+    getApprovedStudents(id),
   ]);
 
-  const course = courseResp.data;
   if (!course) notFound();
 
   return (
@@ -159,7 +149,7 @@ export default async function TeacherCourseDetailPage({
           <CardContent>
             <LessonsSection
               courseId={course.id}
-              lessons={lessonsResp.data ?? []}
+              lessons={lessonList}
               canEdit={true}
             />
           </CardContent>
@@ -176,7 +166,7 @@ export default async function TeacherCourseDetailPage({
             </div>
           </CardHeader>
           <CardContent>
-            <EnrolledStudents students={enrolledResp.data ?? []} />
+            <EnrolledStudents students={enrolled} />
           </CardContent>
         </Card>
       </div>

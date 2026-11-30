@@ -1,70 +1,102 @@
-import { createClient } from "@/lib/supabase/server";
+import { asc, desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  aboutItems as aboutItemsTable,
+  courses,
+  featuredTeachers as featuredTeachersTable,
+  newsItems,
+  profiles,
+} from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/guards";
+import { asHero, asIdList, getSettings } from "@/lib/site-settings";
 import { ContentTabs } from "./content-tabs";
-import { HERO_DEFAULT, type Hero } from "@/config/site";
-import type { AboutItem } from "./about-tab";
 import type { NewsItem } from "./news-tab";
 import type { Course } from "./courses-tab";
-import type { FeaturedTeacher, AvailableTeacher } from "./teachers-tab";
 import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata = { title: "Marketing content" };
 
 export default async function AdminContentPage() {
-  const supabase = await createClient();
+  await requireAdmin();
 
   // All data in parallel
-  const [
-    heroSetting,
-    featuredNewsIds,
-    featuredCourseIds,
-    aboutItems,
-    allNews,
-    allCourses,
-    featuredTeachers,
-    availableTeachers,
-  ] = await Promise.all([
-    supabase.from("site_settings").select("value").eq("key", "hero").maybeSingle<{ value: Hero }>(),
-    supabase.from("site_settings").select("value").eq("key", "featured_news_ids").maybeSingle<{ value: string[] }>(),
-    supabase.from("site_settings").select("value").eq("key", "featured_course_ids").maybeSingle<{ value: string[] }>(),
-    supabase.from("about_items").select("id, icon, title, body, display_order").order("display_order", { ascending: true }).returns<AboutItem[]>(),
-    supabase.from("news_items").select("id, title, body, published_on").order("published_on", { ascending: false }).returns<NewsItem[]>(),
-    supabase.from("courses").select("id, code, title, description").order("created_at", { ascending: false }).returns<Course[]>(),
-    supabase.from("featured_teachers").select("id, profile_id, display_order, full_name, avatar_url, bio").order("display_order", { ascending: true }).returns<FeaturedTeacher[]>(),
-    supabase.from("profiles").select("id, full_name, email, avatar_url").eq("role", "teacher").order("full_name", { ascending: true }).returns<AvailableTeacher[]>(),
-  ]);
+  const [settings, aboutItems, newsAll, coursesAll, featuredTeachersList, teachers] =
+    await Promise.all([
+      getSettings(["hero", "featured_news_ids", "featured_course_ids"]),
+      db
+        .select({
+          id: aboutItemsTable.id,
+          icon: aboutItemsTable.icon,
+          title: aboutItemsTable.title,
+          body: aboutItemsTable.body,
+          display_order: aboutItemsTable.display_order,
+        })
+        .from(aboutItemsTable)
+        .orderBy(asc(aboutItemsTable.display_order)),
+      db
+        .select({
+          id: newsItems.id,
+          title: newsItems.title,
+          body: newsItems.body,
+          published_on: newsItems.published_on,
+        })
+        .from(newsItems)
+        .orderBy(desc(newsItems.published_on)),
+      db
+        .select({
+          id: courses.id,
+          code: courses.code,
+          title: courses.title,
+          description: courses.description,
+        })
+        .from(courses)
+        .orderBy(desc(courses.created_at)),
+      db
+        .select({
+          id: featuredTeachersTable.id,
+          profile_id: featuredTeachersTable.profile_id,
+          display_order: featuredTeachersTable.display_order,
+          full_name: featuredTeachersTable.full_name,
+          avatar_url: featuredTeachersTable.avatar_url,
+          bio: featuredTeachersTable.bio,
+        })
+        .from(featuredTeachersTable)
+        .orderBy(asc(featuredTeachersTable.display_order)),
+      db
+        .select({
+          id: profiles.id,
+          full_name: profiles.full_name,
+          email: profiles.email,
+          avatar_url: profiles.avatar_url,
+        })
+        .from(profiles)
+        .where(eq(profiles.role, "teacher"))
+        .orderBy(asc(profiles.full_name)),
+    ]);
 
-  const hero = heroSetting.data?.value ?? HERO_DEFAULT;
-  const featuredNewsIdsArr = Array.isArray(featuredNewsIds.data?.value)
-    ? featuredNewsIds.data!.value
-    : [];
-  const featuredCourseIdsArr = Array.isArray(featuredCourseIds.data?.value)
-    ? featuredCourseIds.data!.value
-    : [];
-
-  const newsAll = allNews.data ?? [];
-  const coursesAll = allCourses.data ?? [];
-  const featuredTeachersList = featuredTeachers.data ?? [];
+  const hero = asHero(settings.hero);
+  const featuredNewsIdsArr = asIdList(settings.featured_news_ids);
+  const featuredCourseIdsArr = asIdList(settings.featured_course_ids);
 
   // Preserve order of featured arrays
   const newsById = new Map(newsAll.map((n) => [n.id, n]));
   const featuredNews = featuredNewsIdsArr
-    .map((id: string) => newsById.get(id))
+    .map((id) => newsById.get(id))
     .filter((x): x is NewsItem => Boolean(x));
   const availableNews = newsAll.filter((n) => !featuredNewsIdsArr.includes(n.id));
 
   const coursesById = new Map(coursesAll.map((c) => [c.id, c]));
   const featuredCourses = featuredCourseIdsArr
-    .map((id: string) => coursesById.get(id))
+    .map((id) => coursesById.get(id))
     .filter((x): x is Course => Boolean(x));
   const availableCourses = coursesAll.filter((c) => !featuredCourseIdsArr.includes(c.id));
 
   const featuredTeacherProfileIds = new Set(
     featuredTeachersList.map((t) => t.profile_id),
   );
-  const availableTeachersFiltered =
-    (availableTeachers.data ?? []).filter(
-      (t) => !featuredTeacherProfileIds.has(t.id),
-    );
+  const availableTeachersFiltered = teachers.filter(
+    (t) => !featuredTeacherProfileIds.has(t.id),
+  );
 
   return (
     <>
@@ -75,7 +107,7 @@ export default async function AdminContentPage() {
 
       <ContentTabs
         hero={hero}
-        aboutItems={aboutItems.data ?? []}
+        aboutItems={aboutItems}
         featuredNews={featuredNews}
         availableNews={availableNews}
         featuredCourses={featuredCourses}

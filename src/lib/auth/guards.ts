@@ -2,6 +2,9 @@ import "server-only";
 
 import type { SessionUser } from "@/lib/auth/session";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { courseTeachers } from "@/db/schema";
 import type { Profile, Role } from "@/types/db";
 
 /**
@@ -81,4 +84,39 @@ export async function requireAdmin(): Promise<AuthedSession> {
 /** Admins and teachers — course content, grades, lessons. */
 export async function requireStaff(): Promise<AuthedSession> {
   return requireRole("admin", "teacher");
+}
+
+/**
+ * Admin, or a teacher assigned to `courseId` (main or assistant). This is the
+ * rule the old `lessons assigned teacher write` RLS policy enforced.
+ */
+export async function authorizeCourseStaff(
+  courseId: string,
+): Promise<AuthorizeResult> {
+  const result = await authorize("admin", "teacher");
+  if (!result.ok || result.profile.role === "admin") return result;
+
+  const [assigned] = await db
+    .select({ one: sql`1` })
+    .from(courseTeachers)
+    .where(
+      and(
+        eq(courseTeachers.course_id, courseId),
+        eq(courseTeachers.teacher_id, result.user.id),
+      ),
+    )
+    .limit(1);
+
+  return assigned
+    ? result
+    : { ok: false, error: "You are not assigned to this course." };
+}
+
+/** `authorizeCourseStaff()`, but throws instead of returning a result. */
+export async function requireCourseStaff(
+  courseId: string,
+): Promise<AuthedSession> {
+  const result = await authorizeCourseStaff(courseId);
+  if (!result.ok) throw new Error(result.error);
+  return { user: result.user, profile: result.profile };
 }

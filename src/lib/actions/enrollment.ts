@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { studentEnrollments } from "@/db/schema";
 import { requireRole } from "@/lib/auth/guards";
 
 /**
@@ -21,35 +23,41 @@ function revalidateEnrollmentViews(courseId: string) {
 }
 
 export async function enrollAction(courseId: string) {
+  // Students only, and only for themselves: `student_id` is never taken
+  // from the caller.
   const { user } = await requireRole("student");
-  const supabase = await createClient();
 
-  // Clear a previous rejection so the student can ask again.
-  await supabase
-    .from("student_enrollments")
-    .delete()
-    .eq("student_id", user.id)
-    .eq("course_id", courseId)
-    .eq("status", "declined");
+  await db.transaction(async (tx) => {
+    // Clear a previous rejection so the student can ask again.
+    await tx
+      .delete(studentEnrollments)
+      .where(
+        and(
+          eq(studentEnrollments.student_id, user.id),
+          eq(studentEnrollments.course_id, courseId),
+          eq(studentEnrollments.status, "declined"),
+        ),
+      );
 
-  const { error } = await supabase
-    .from("student_enrollments")
-    .insert({ student_id: user.id, course_id: courseId });
+    await tx
+      .insert(studentEnrollments)
+      .values({ student_id: user.id, course_id: courseId });
+  });
 
-  if (error) throw new Error(error.message);
   revalidateEnrollmentViews(courseId);
 }
 
 export async function unenrollAction(courseId: string) {
   const { user } = await requireRole("student");
-  const supabase = await createClient();
 
-  const { error } = await supabase
-    .from("student_enrollments")
-    .delete()
-    .eq("student_id", user.id)
-    .eq("course_id", courseId);
+  await db
+    .delete(studentEnrollments)
+    .where(
+      and(
+        eq(studentEnrollments.student_id, user.id),
+        eq(studentEnrollments.course_id, courseId),
+      ),
+    );
 
-  if (error) throw new Error(error.message);
   revalidateEnrollmentViews(courseId);
 }

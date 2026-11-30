@@ -1,5 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
+import { desc } from "drizzle-orm";
 import { Newspaper } from "lucide-react";
+import { db } from "@/db";
+import { newsItems } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth/guards";
 import {
   Table,
   TableBody,
@@ -16,14 +19,18 @@ import { EmptyState } from "@/components/ui/empty-state";
 export const metadata = { title: "News" };
 
 export default async function AdminNewsPage() {
-  const supabase = await createClient();
-  const { data: items } = await supabase
-    .from("news_items")
-    .select("id, title, body, published_on, image_url")
-    .order("published_on", { ascending: false })
-    .returns<NewsItem[]>();
+  await requireAdmin();
 
-  const list = items ?? [];
+  const list: NewsItem[] = await db
+    .select({
+      id: newsItems.id,
+      title: newsItems.title,
+      body: newsItems.body,
+      published_on: newsItems.published_on,
+      image_url: newsItems.image_url,
+    })
+    .from(newsItems)
+    .orderBy(desc(newsItems.published_on));
 
   return (
     <>

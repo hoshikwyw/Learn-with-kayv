@@ -1,4 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { courses, grades as gradesTable } from "@/db/schema";
 import {
   Table,
   TableBody,
@@ -13,25 +15,21 @@ import { requireUser } from "@/lib/auth/guards";
 
 export const metadata = { title: "My grades" };
 
-type GradeRow = {
-  id: string;
-  score: number;
-  created_at: string;
-  courses: { title: string; code: string } | null;
-};
-
 export default async function StudentGradesPage() {
-  const [supabase, { user }] = await Promise.all([
-    createClient(),
-    requireUser(),
-  ]);
+  const { user } = await requireUser();
 
-  const { data: grades } = await supabase
-    .from("grades")
-    .select("id, score, created_at, courses(title, code)")
-    .eq("student_id", user.id)
-    .order("created_at", { ascending: false })
-    .returns<GradeRow[]>();
+  // Own grades only: the scope the old RLS policy gave a student.
+  const grades = await db
+    .select({
+      id: gradesTable.id,
+      score: gradesTable.score,
+      created_at: gradesTable.created_at,
+      courses: { title: courses.title, code: courses.code },
+    })
+    .from(gradesTable)
+    .leftJoin(courses, eq(courses.id, gradesTable.course_id))
+    .where(eq(gradesTable.student_id, user.id))
+    .orderBy(desc(gradesTable.created_at));
 
   return (
     <>
@@ -51,7 +49,7 @@ export default async function StudentGradesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(grades ?? []).map((g) => (
+            {grades.map((g) => (
               <TableRow key={g.id}>
                 <TableCell className="font-medium">
                   {g.courses?.title ?? "—"}
@@ -67,7 +65,7 @@ export default async function StudentGradesPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {(!grades || grades.length === 0) && (
+            {grades.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center text-muted-foreground">
                   No grades recorded yet.

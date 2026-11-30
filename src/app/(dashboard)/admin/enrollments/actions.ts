@@ -1,38 +1,42 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { studentEnrollments } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/guards";
+import type { EnrollmentStatus } from "@/types/db";
+
+async function setStatus(
+  studentId: string,
+  courseId: string,
+  status: EnrollmentStatus,
+) {
+  await requireAdmin();
+  await db
+    .update(studentEnrollments)
+    .set({ status })
+    .where(
+      and(
+        eq(studentEnrollments.student_id, studentId),
+        eq(studentEnrollments.course_id, courseId),
+      ),
+    );
+  revalidatePath("/admin/enrollments");
+  revalidatePath(`/admin/courses/${courseId}`);
+  revalidatePath(`/teacher/courses/${courseId}`);
+}
 
 export async function approveEnrollmentAction(
   studentId: string,
   courseId: string,
 ) {
-  await requireAdmin();
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("student_enrollments")
-    .update({ status: "approved" })
-    .eq("student_id", studentId)
-    .eq("course_id", courseId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/admin/enrollments");
-  revalidatePath(`/admin/courses/${courseId}`);
-  revalidatePath(`/teacher/courses/${courseId}`);
+  await setStatus(studentId, courseId, "approved");
 }
 
 export async function declineEnrollmentAction(
   studentId: string,
   courseId: string,
 ) {
-  await requireAdmin();
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("student_enrollments")
-    .update({ status: "declined" })
-    .eq("student_id", studentId)
-    .eq("course_id", courseId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/admin/enrollments");
-  revalidatePath(`/admin/courses/${courseId}`);
+  await setStatus(studentId, courseId, "declined");
 }

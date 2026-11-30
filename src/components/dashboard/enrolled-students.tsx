@@ -7,7 +7,7 @@ import { displayName, formatDate, initials } from "@/lib/format";
 
 export type EnrolledStudent = {
   student_id: string;
-  enrolled_at: string;
+  enrolled_at: Date;
   profiles: {
     full_name: string | null;
     email: string;

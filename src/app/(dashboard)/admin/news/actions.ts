@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { newsItems } from "@/db/schema";
 import { removeFolder, uploadImage, validateImage } from "@/lib/storage";
+import { getIdList, setIdList } from "@/lib/site-settings";
 import { authorize, requireAdmin } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
@@ -32,15 +35,10 @@ export async function createNewsAction(
   const imageValidation = validateImage(formData.get("image"), NEWS_MAX_BYTES);
   if (imageValidation.kind === "error") return { error: imageValidation.message };
 
-  const supabase = await createClient();
-
-  const { data: inserted, error } = await supabase
-    .from("news_items")
-    .insert({ title, body, published_on: publishedOn })
-    .select("id")
-    .single<{ id: string }>();
-
-  if (error || !inserted) return { error: error?.message ?? "Could not create news item." };
+  const [inserted] = await db
+    .insert(newsItems)
+    .values({ title, body, published_on: publishedOn })
+    .returning({ id: newsItems.id });
 
   if (imageValidation.kind === "ok") {
     const result = await uploadImage(
@@ -50,10 +48,10 @@ export async function createNewsAction(
       imageValidation.ext,
     );
     if (!result.ok) return { error: result.error };
-    await supabase
-      .from("news_items")
-      .update({ image_url: result.publicUrl })
-      .eq("id", inserted.id);
+    await db
+      .update(newsItems)
+      .set({ image_url: result.publicUrl })
+      .where(eq(newsItems.id, inserted.id));
   }
 
   bump();
@@ -79,14 +77,12 @@ export async function updateNewsAction(
   const imageValidation = validateImage(formData.get("image"), NEWS_MAX_BYTES);
   if (imageValidation.kind === "error") return { error: imageValidation.message };
 
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("news_items")
-    .update({ title, body, published_on: publishedOn })
-    .eq("id", id);
-
-  if (error) return { error: error.message };
+  const updated = await db
+    .update(newsItems)
+    .set({ title, body, published_on: publishedOn })
+    .where(eq(newsItems.id, id))
+    .returning({ id: newsItems.id });
+  if (updated.length === 0) return { error: "News item not found." };
 
   if (imageValidation.kind === "ok") {
     const result = await uploadImage(
@@ -96,10 +92,10 @@ export async function updateNewsAction(
       imageValidation.ext,
     );
     if (!result.ok) return { error: result.error };
-    await supabase
-      .from("news_items")
-      .update({ image_url: result.publicUrl })
-      .eq("id", id);
+    await db
+      .update(newsItems)
+      .set({ image_url: result.publicUrl })
+      .where(eq(newsItems.id, id));
   }
 
   bump();
@@ -111,27 +107,18 @@ export async function deleteNewsAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
-  const supabase = await createClient();
-
   // Clean up storage folder for this news item
   await removeFolder("news-images", id).catch(() => {});
 
-  await supabase.from("news_items").delete().eq("id", id);
+  await db.delete(newsItems).where(eq(newsItems.id, id));
 
   // Remove from featured if present
-  const { data } = await supabase
-    .from("site_settings")
-    .select("value")
-    .eq("key", "featured_news_ids")
-    .maybeSingle<{ value: string[] }>();
-  const ids = Array.isArray(data?.value) ? data.value : [];
+  const ids = await getIdList("featured_news_ids");
   if (ids.includes(id)) {
-    await supabase
-      .from("site_settings")
-      .upsert(
-        { key: "featured_news_ids", value: ids.filter((x) => x !== id) },
-        { onConflict: "key" },
-      );
+    await setIdList(
+      "featured_news_ids",
+      ids.filter((x) => x !== id),
+    );
   }
 
   bump();
