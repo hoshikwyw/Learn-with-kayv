@@ -67,6 +67,10 @@ export const profiles = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
+    // Better Auth links a Google sign-in to an existing row only when this is
+    // true — admin-created accounts set it, so "sign in with this exact email"
+    // works without a password.
+    email_verified: boolean("email_verified").notNull().default(false),
     full_name: text("full_name"),
     avatar_url: text("avatar_url"),
     role: userRole("role").notNull().default("student"),
@@ -75,6 +79,67 @@ export const profiles = pgTable(
     updated_at: updatedAt(),
   },
   (t) => [index("profiles_role_idx").on(t.role)],
+);
+
+// ── Auth (Better Auth) ─────────────────────────────────────────────────────
+// `profiles` doubles as Better Auth's user table — see `src/lib/auth/auth.ts`.
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    expires_at: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ip_address: text("ip_address"),
+    user_agent: text("user_agent"),
+    created_at: createdAt(),
+    updated_at: updatedAt(),
+  },
+  (t) => [index("sessions_user_idx").on(t.user_id)],
+);
+
+/** One row per linked sign-in provider (Google). */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    account_id: text("account_id").notNull(),
+    provider_id: text("provider_id").notNull(),
+    access_token: text("access_token"),
+    refresh_token: text("refresh_token"),
+    id_token: text("id_token"),
+    access_token_expires_at: timestamp("access_token_expires_at", {
+      withTimezone: true,
+    }),
+    refresh_token_expires_at: timestamp("refresh_token_expires_at", {
+      withTimezone: true,
+    }),
+    scope: text("scope"),
+    password: text("password"),
+    created_at: createdAt(),
+    updated_at: updatedAt(),
+  },
+  (t) => [index("accounts_user_idx").on(t.user_id)],
+);
+
+/** Short-lived tokens (OAuth state, etc). */
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expires_at: timestamp("expires_at", { withTimezone: true }).notNull(),
+    created_at: createdAt(),
+    updated_at: updatedAt(),
+  },
+  (t) => [index("verifications_identifier_idx").on(t.identifier)],
 );
 
 // ── Courses ────────────────────────────────────────────────────────────────

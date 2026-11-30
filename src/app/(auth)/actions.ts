@@ -1,31 +1,34 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { siteConfig } from "@/config/site";
+import { auth } from "@/lib/auth/auth";
 
 export async function signInWithGoogleAction() {
-  const supabase = await createClient();
-  const origin = siteConfig.url;
-
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${origin}/auth/callback`,
-    },
-  });
-
-  if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  let url: string | undefined;
+  try {
+    const res = await auth.api.signInSocial({
+      body: {
+        provider: "google",
+        // After Google, Better Auth lands here; the route picks the role home.
+        callbackURL: "/auth/callback",
+        errorCallbackURL: "/login",
+      },
+      headers: await headers(),
+    });
+    url = res.url;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Sign-in failed.";
+    redirect(`/login?error=${encodeURIComponent(message)}`);
   }
 
-  redirect(data.url);
+  if (!url) redirect("/login?error=Sign-in%20failed.");
+  redirect(url);
 }
 
 export async function signOutAction() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  await auth.api.signOut({ headers: await headers() });
   revalidatePath("/", "layout");
   redirect("/login?toast=signed_out");
 }

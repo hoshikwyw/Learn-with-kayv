@@ -1,24 +1,23 @@
 import "server-only";
 
-import type { User } from "@supabase/supabase-js";
-import { getCurrentUserAndProfile } from "@/lib/supabase/session";
+import type { SessionUser } from "@/lib/auth/session";
+import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import type { Profile, Role } from "@/types/db";
 
 /**
  * Authorization helpers for Server Actions.
  *
- * Access is enforced at three layers, and this is the third:
+ * Access is enforced at two layers:
  *
- *   1. `middleware.ts`  — keeps a role out of another role's route prefix.
- *   2. Postgres RLS     — the real boundary; every table has policies.
- *   3. These guards     — so an action states its own requirement instead of
- *                         inheriting it from whichever page happened to link
- *                         to it. Server Actions are POST endpoints: being
- *                         declared in a page under /admin does NOT stop
- *                         someone from invoking them directly.
- *
- * Layer 3 matters most for anything touching `createAdminClient()`, which
- * uses the service-role key and bypasses RLS entirely.
+ *   1. `middleware.ts` — keeps a role out of another role's route prefix.
+ *      Convenience only: it never sees Server Action calls.
+ *   2. These guards    — the real boundary. The database is reachable only
+ *                        from the server and has no row-level security, so
+ *                        every Server Action states its own requirement here
+ *                        (plus any ownership check, e.g. "teacher is assigned
+ *                        to this course"). Server Actions are POST endpoints:
+ *                        being declared under /admin does NOT stop someone
+ *                        from invoking them directly.
  *
  * Two flavours, because the codebase has two kinds of action:
  *
@@ -28,7 +27,7 @@ import type { Profile, Role } from "@/types/db";
  *                           readable `{ error }` back to the form.
  */
 
-export type AuthedSession = { user: User; profile: Profile };
+export type AuthedSession = { user: SessionUser; profile: Profile };
 
 export type AuthorizeResult =
   | ({ ok: true } & AuthedSession)

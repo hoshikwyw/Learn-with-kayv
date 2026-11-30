@@ -15,6 +15,13 @@
       "when": 1796024813000,
       "tag": "0001_seed_marketing",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796025214374,
+      "tag": "0002_auth",
+      "breakpoints": true
     }
   ]
 }

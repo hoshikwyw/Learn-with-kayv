@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { profiles, sessions } from "@/db/schema";
 import { authorize } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 import type { Role } from "@/types/db";
@@ -11,9 +13,8 @@ export async function createUserAction(
   formData: FormData,
 ): Promise<ActionState> {
   // Defense in depth: middleware gates /admin/*, but a Server Action is a POST
-  // endpoint that can be invoked directly — and the service-role client below
-  // bypasses RLS entirely, so this is the only check standing between a
-  // non-admin and user creation.
+  // endpoint that can be invoked directly — this is the only check standing
+  // between a non-admin and creating an admin.
   const auth = await authorize("admin");
   if (!auth.ok) return { error: auth.error };
 
@@ -28,25 +29,16 @@ export async function createUserAction(
     return { error: "Role must be teacher or admin." };
   }
 
-  const admin = createAdminClient();
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
-    email,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  });
+  // `email_verified: true` lets the person's first Google sign-in with this
+  // exact address link to this row (see account linking in lib/auth/auth.ts).
+  const created = await db
+    .insert(profiles)
+    .values({ email, full_name: fullName, role, email_verified: true })
+    .onConflictDoNothing({ target: profiles.email })
+    .returning({ id: profiles.id });
 
-  if (createErr || !created.user) {
-    return { error: createErr?.message ?? "Could not create user." };
-  }
-
-  // Trigger inserted the profile with role=student. Promote to chosen role.
-  const { error: roleErr } = await admin
-    .from("profiles")
-    .update({ role })
-    .eq("id", created.user.id);
-
-  if (roleErr) {
-    return { error: `User created but role update failed: ${roleErr.message}` };
+  if (created.length === 0) {
+    return { error: `An account for ${email} already exists.` };
   }
 
   revalidatePath("/admin/users");
@@ -65,24 +57,21 @@ export async function toggleBlockUserAction(
     return { error: "You cannot block your own account." };
   }
 
-  const admin = createAdminClient();
-
-  const { error: profileErr } = await admin
-    .from("profiles")
-    .update({ blocked: block })
-    .eq("id", targetId);
-
-  if (profileErr) return { error: profileErr.message };
-
-  // Keep Supabase auth in sync — banning invalidates all existing tokens.
-  const { error: banErr } = await admin.auth.admin.updateUserById(targetId, {
-    ban_duration: block ? "87600h" : "none",
+  const updated = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(profiles)
+      .set({ blocked: block })
+      .where(eq(profiles.id, targetId))
+      .returning({ id: profiles.id });
+    // Blocking signs them out everywhere; the session-create hook in
+    // lib/auth/auth.ts stops them signing back in.
+    if (block && rows.length > 0) {
+      await tx.delete(sessions).where(eq(sessions.user_id, targetId));
+    }
+    return rows;
   });
 
-  if (banErr) {
-    await admin.from("profiles").update({ blocked: !block }).eq("id", targetId);
-    return { error: banErr.message };
-  }
+  if (updated.length === 0) return { error: "User not found." };
 
   revalidatePath("/admin/users");
   return { success: `Account ${block ? "blocked" : "unblocked"} successfully.` };
