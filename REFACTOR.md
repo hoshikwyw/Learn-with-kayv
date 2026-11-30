@@ -59,6 +59,11 @@ props (e.g. `NewsItem` in `admin/news/news-row.tsx`). Those could import
 - Image upload deleted the old file **before** uploading the new one. A
   failed upload left a broken image. Order reversed.
 - Malformed ids in `[id]` routes threw a Postgres error (500). They now render 404.
+- **The middleware never ran — ever.** `middleware.ts` sat in the project root,
+  but with `src/app/` Next.js only loads `src/middleware.ts`, and ignores the
+  root file without a warning. Role-prefix redirects and the
+  `?redirect=` param never happened; page guards and RLS hid it. Moved to
+  `src/middleware.ts`.
 
 ---
 

@@ -64,7 +64,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 There is **no row-level security**: the database is reachable only from the
 server, never from the browser. Access is checked in code:
 
-1. `middleware.ts` — keeps each role inside its own route prefix (convenience).
+1. `src/middleware.ts` — keeps each role inside its own route prefix (convenience).
 2. `src/lib/auth/guards.ts` — **the real boundary.** Every Server Action and
    every page that reads private data calls `authorize()` / `requireRole()` /
    `authorizeCourseStaff()` before touching the database.
@@ -184,6 +184,7 @@ src/
 │   └── globals.css
 ├── components/               # ui/, auth/, dashboard/, lessons/, courses/, theme/
 ├── config/site.ts            # Branding — the one file to edit when rebranding
+├── middleware.ts             # Route guard + RBAC redirects (Node runtime). Must live in src/, next to app/
 ├── db/
 │   ├── schema.ts             # Every table
 │   ├── index.ts              # Server-only Drizzle client
@@ -196,7 +197,6 @@ src/
 │   └── …
 └── types/db.ts               # Role, Profile, ROLE_HOME
 drizzle/                      # Generated SQL migrations
-middleware.ts                 # Route guard + RBAC redirects (Node runtime)
 ```
 
 ## Managing users

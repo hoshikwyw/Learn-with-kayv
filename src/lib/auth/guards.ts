@@ -12,7 +12,7 @@ import type { Profile, Role } from "@/types/db";
  *
  * Access is enforced at two layers:
  *
- *   1. `middleware.ts` — keeps a role out of another role's route prefix.
+ *   1. `src/middleware.ts` — keeps a role out of another role's route prefix.
  *      Convenience only: it never sees Server Action calls.
  *   2. These guards    — the real boundary. The database is reachable only
  *                        from the server and has no row-level security, so
