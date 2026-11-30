@@ -1,4 +1,4 @@
-# Learn-with-kayv
+# La-La Learn
 
 A private-school management platform. One place for students to track grades and
 timetables, teachers to manage their classes, and admins to run the school —

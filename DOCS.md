@@ -1,4 +1,4 @@
-# Learn-with-Kayv — Project Documentation
+# La-La Learn — Project Documentation
 
 A private school management platform built with **Next.js 15**, **Supabase**, and **React 19**. Three roles (admin, teacher, student) each get their own dashboard with RBAC enforced at every layer — middleware, RLS, and server actions.
 

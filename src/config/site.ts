@@ -107,8 +107,8 @@ export type SiteConfig = {
 
 /** `NEXT_PUBLIC_*` reads must be static property accesses — Next inlines them. */
 export const siteConfig: SiteConfig = {
-  name: process.env.NEXT_PUBLIC_SITE_NAME || "Learn with Kayv",
-  shortName: process.env.NEXT_PUBLIC_SITE_SHORT_NAME || "Kayv",
+  name: process.env.NEXT_PUBLIC_SITE_NAME || "La-La Learn",
+  shortName: process.env.NEXT_PUBLIC_SITE_SHORT_NAME || "La-La",
   description:
     process.env.NEXT_PUBLIC_SITE_DESCRIPTION ||
     "One place for students to track grades and timetables, teachers to manage their classes, and admins to run the school.",
