@@ -4,7 +4,8 @@ Goal: turn this project into a **white-label template** that can be sold to
 education centres, where rebranding means editing one config file and picking a
 theme — not hunting hardcoded strings through the codebase.
 
-**Status: 4 of 6 parts done.** Working tree clean, all four parts committed.
+**Status: template parts 1–4 done; part 5 largely absorbed by the backend
+migration below; part 6 partly done.**
 
 | Part | What | Commit | Status |
 |---|---|---|---|
@@ -12,10 +13,52 @@ theme — not hunting hardcoded strings through the codebase.
 | 2 | Theme — derived colour system | `72d3995` | ✅ done |
 | 3 | Shared format / auth / action layer | `e7189bd` | ✅ done |
 | 4 | Shared UI primitives + skeletons | `823a182` | ✅ done |
-| 5 | Database types & query layer | — | ⬜ next |
-| 6 | Docs — rebrand-and-ship guide | — | ⬜ todo |
+| 5 | Database types & query layer | (backend migration) | 🟨 mostly done — see below |
+| 6 | Docs — rebrand-and-ship guide | (backend migration) | 🟨 README/DOCS updated; resale guide still todo |
 
 Net so far: **~-600 lines**, plus 12 bugs fixed (listed at the bottom).
+
+---
+
+## Backend migration: Supabase → Neon + Better Auth + Vercel Blob
+
+The original Supabase project was lost (free projects pause after a week of
+inactivity). Replaced with services whose free plans need **no card** and
+**don't pause or delete** the project. The app is also renamed **La-La Learn**.
+
+| Step | What | Commit |
+|---|---|---|
+| 1 | Rename app to La-La Learn | `92b2ca6` |
+| 2 | Neon Postgres + Drizzle schema & migrations | `e0684c3` |
+| 3 | Better Auth (Google OAuth), session, middleware, admin users | `ae7e6a2` |
+| 4 | Image uploads → Vercel Blob | `8030743` |
+| 5 | Every query ported from the Supabase client to Drizzle | `c3c01be` |
+| 6 | Remove Supabase; docs | this commit |
+
+**The big change: no RLS.** The browser never talks to the database, so every
+policy became a server-side check. `src/lib/auth/guards.ts` is now the security
+boundary — see "Conventions".
+
+**What it did for template Part 5:** column lists and row types now come from
+Drizzle `select({...})` calls, which infer their types, so a column change is a
+type error everywhere it matters. Shared reads live in `src/db/queries/`.
+Still left: a few pages keep a small local `type X = {…}` for client-component
+props (e.g. `NewsItem` in `admin/news/news-row.tsx`). Those could import
+`InferSelectModel`-based types instead.
+
+**Bugs fixed during the migration**
+- The add-grade form had **no authorization at all**. It relied entirely on
+  RLS; now it is admin or assigned teacher, student-only target, score 0–100.
+- `grades.teacher_id` was `not null … on delete set null`, so **deleting any
+  teacher who had graded failed**. Now nullable.
+- Lesson edit/delete/move trusted `course_id` from the form. The course is now
+  read from the lesson row.
+- `/auth/callback` would follow `?redirect=//evil.com`. Same-origin paths only now.
+- Reordering by swapping two `display_order` values did nothing when they
+  were equal. Moves now renumber the whole list inside a transaction.
+- Image upload deleted the old file **before** uploading the new one. A
+  failed upload left a broken image. Order reversed.
+- Malformed ids in `[id]` routes threw a Postgres error (500). They now render 404.
 
 ---
 
@@ -134,38 +177,21 @@ marketing section headings — different shapes, not duplication.
 
 ---
 
-## ⬜ Part 5 — Database types & query layer (NEXT)
+## 🟨 Part 5 — Database types & query layer
 
-**Problem.** `Course`, `NewsItem`, `AboutItem`, `FeaturedTeacher`, `GradeRow`,
-`AssignmentRow` are redeclared inline in nearly every page that reads them, each
-with its own slightly different shape, and the Supabase `.select("…")` column
-list is duplicated right beside each one. Change a column and you must find
-every copy by hand.
-
-**Plan**
-1. Move the row types into `src/types/db.ts` (or split into `src/types/`
-   modules) — `Course`, `CourseWithTeachers`, `NewsItem`, `AboutItem`,
-   `FeaturedTeacher`, `Grade`, `Lesson`, `CourseTeacher`, `Enrollment`.
-2. Add `src/lib/queries/` holding the shared column lists as constants
-   (e.g. `COURSE_COLUMNS`, `COURSE_WITH_TEACHERS_COLUMNS`) so the `select()`
-   string and the TypeScript type are declared together and cannot drift.
-3. Replace the inline `type X = {…}` declarations page by page.
-4. Check every `.returns<T>()` still matches its select list.
-
-**Known issue to fix during Part 5:** `src/app/(dashboard)/student/courses/page.tsx`
-carries a local `CourseRow` type added in Part 3 as a stopgap — fold it into the
-shared types.
+Mostly done by the backend migration (see above). The stopgap `CourseRow` in
+`student/courses/page.tsx` is gone — the page uses `getCourseCatalog()`.
 
 ---
 
-## ⬜ Part 6 — Docs
+## 🟨 Part 6 — Docs
 
-- Rewrite `README.md` as a **rebrand-and-ship guide**: clone → set env → run
-  migrations → pick a theme → deploy. It currently documents features, not the
-  resale workflow.
-- Update `DOCS.md` — it still describes the pre-refactor structure and does not
-  mention `src/config/`, `src/lib/auth/`, `src/lib/format.ts`, or the theme
-  token system.
+- ✅ `README.md` and `DOCS.md` now describe the Neon / Better Auth / Blob stack,
+  setup steps, and where access is enforced.
+- ⬜ Rewrite `README.md` as a **rebrand-and-ship guide**: clone → set env → run
+  migrations → pick a theme → deploy. It still documents features first.
+- ⬜ `DOCS.md` does not yet cover `src/config/`, `src/lib/format.ts`, or the
+  theme token system.
 - Consider a `CLAUDE.md` recording the conventions established here (tokens over
   hardcoded colours, guards on every action, primitives over hand-rolled markup).
 
@@ -176,12 +202,14 @@ shared types.
 ```bash
 npx tsc --noEmit                                  # types
 npx eslint .                                      # lint
-NEXT_PUBLIC_SUPABASE_URL="https://example.supabase.co" \
-NEXT_PUBLIC_SUPABASE_ANON_KEY="dummy" \
-SUPABASE_SERVICE_ROLE_KEY="dummy" npx next build  # build (21 routes)
+DATABASE_URL="postgres://u:p@localhost:5432/x" \
+BETTER_AUTH_SECRET="0123456789abcdef0123456789abcdef" \
+npx next build                                    # build (needs no live DB)
 ```
 
-All three pass on `823a182`.
+All three pass after the backend migration. Migrations were also applied to an
+in-memory Postgres (PGlite) to check constraints and the Better Auth ↔
+`profiles` mapping.
 
 ---
 
@@ -222,8 +250,16 @@ Found while refactoring, not sought out:
 - **Never hardcode a colour** in a component. Use a token: `bg-primary`,
   `text-muted-foreground`, `text-success`, `text-warning`.
 - **Never hardcode the brand name.** Read `siteConfig`.
-- **Every Server Action declares its own authorization** via `@/lib/auth/guards`
-  — never rely on RLS or middleware alone.
+- **Every Server Action — and every page that reads private data — declares
+  its own authorization** via `@/lib/auth/guards`. There is no RLS any more,
+  and middleware never sees Server Action calls. A query with no guard in front
+  of it is public.
+- **Never trust an owning id from the form** (`course_id`, `student_id`) when
+  the row itself can tell you. Read it from the database, then authorize.
+- **Check `[id]` params with `isUuid()`** before querying.
+- **Schema changes go through Drizzle**: edit `src/db/schema.ts` →
+  `npm run db:generate` → `npm run db:migrate`. Never hand-edit applied
+  migrations.
 - **No `!` non-null assertions.** Use a guard that narrows the type.
 - **Format dates with `formatDate()`**, never bare `toLocaleDateString()` — the
   locale is pinned in config because a bare call resolves against the server's

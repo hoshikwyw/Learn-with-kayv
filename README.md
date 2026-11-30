@@ -6,10 +6,15 @@ plus a public marketing site the school controls from the dashboard.
 
 ## Stack
 
+Every hosted service below has a free plan that needs **no credit card**.
+
 - **Next.js 15** — App Router, Server Components, Server Actions
 - **TypeScript**
 - **Tailwind CSS v4** + **Base UI / shadcn** components
-- **Supabase** — Postgres + Auth via `@supabase/ssr` (Google OAuth only)
+- **[Neon](https://neon.com)** — serverless Postgres (free plan: 1 GB per project, never paused for inactivity)
+- **[Drizzle ORM](https://orm.drizzle.team)** — typed queries + SQL migrations
+- **[Better Auth](https://better-auth.com)** — Google OAuth, sessions stored in our own Postgres
+- **[Vercel Blob](https://vercel.com/docs/vercel-blob)** — image uploads (Hobby plan: 1 GB storage, 10 GB transfer)
 - **lucide-react** — icons
 - **next-themes** — light / dark mode
 
@@ -29,14 +34,17 @@ plus a public marketing site the school controls from the dashboard.
 | `/admin/users/[id]` | Full user profile: avatar, role, status, join date, and every course assignment with position (main / assistant). |
 | `/admin/courses` | Course list showing teacher name. Create course via modal. |
 | `/admin/courses/[id]` | Edit title, description, cover image, assign teachers. |
+| `/admin/enrollments` | Approve or decline student enrollment requests. |
 | `/admin/news` | News item list with thumbnail column. Add item (with optional image) via modal. Inline edit and delete. |
 | `/admin/content` | Marketing CMS — edit hero copy, about cards, and pick which courses / news / teachers appear on the landing page. |
 
 ### Teacher dashboard (`/teacher`)
 - View assigned courses and navigate into each one
-- Add and manage grades for students
+- Add and reorder lessons for assigned courses
+- Add grades for students in assigned courses
 
 ### Student dashboard (`/student`)
+- Browse courses and request enrollment
 - View personal grades per course
 - View timetable
 
@@ -48,8 +56,20 @@ plus a public marketing site the school controls from the dashboard.
 
 - **Google OAuth is the only sign-in method.** No email/password forms anywhere.
 - **Student** — created automatically on first Google sign-in (self-enroll).
-- **Teacher / Admin** — pre-created by an existing admin at `/admin/users`. The user must sign in with Google using the exact email the admin entered.
-- **Block / Unblock** — admins can suspend any account (except their own). Blocking invalidates all existing tokens and prevents new sign-ins via Supabase's `ban_duration` mechanism.
+- **Teacher / Admin** — pre-created by an existing admin at `/admin/users`. The user must sign in with Google using the exact email the admin entered; Better Auth links the Google account to that row.
+- **Block / Unblock** — admins can suspend any account (except their own). Blocking deletes the user's sessions and a session hook refuses new sign-ins. A page already open may keep rendering for up to 5 minutes (the session cookie cache), but every action is refused immediately.
+
+### Where access is enforced
+
+There is **no row-level security**: the database is reachable only from the
+server, never from the browser. Access is checked in code:
+
+1. `middleware.ts` — keeps each role inside its own route prefix (convenience).
+2. `src/lib/auth/guards.ts` — **the real boundary.** Every Server Action and
+   every page that reads private data calls `authorize()` / `requireRole()` /
+   `authorizeCourseStaff()` before touching the database.
+
+When adding a new action or page, add the guard first.
 
 ## Getting started
 
@@ -57,70 +77,77 @@ plus a public marketing site the school controls from the dashboard.
 
 ```bash
 npm install
+cp .env.example .env.local
 ```
 
-### 2. Configure Supabase
+### 2. Create the database (Neon)
 
-Create a Supabase project, then copy `.env.local.example` to `.env.local` and fill in:
+1. Sign up at [neon.com](https://neon.com) and create a project.
+2. **Connect** → copy the **pooled** connection string (host contains `-pooler`)
+   into `DATABASE_URL`, and the direct one into `DATABASE_URL_UNPOOLED`.
+3. Create the tables:
+   ```bash
+   npm run db:migrate
+   ```
 
-| Variable | Where to find it |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → `service_role secret` — **server-only, bypasses RLS, never expose client-side** |
+### 3. Set up Google sign-in
 
-```bash
-cp .env.local.example .env.local
-```
+1. [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services →
+   Credentials → Create credentials → OAuth client ID** (type: Web application).
+2. Add the authorised redirect URI
+   `http://localhost:3000/api/auth/callback/google` (and the same path on your
+   production domain).
+3. Put the client ID and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+4. Set `BETTER_AUTH_SECRET` to a long random string:
+   ```bash
+   npx @better-auth/cli secret
+   ```
 
-### 3. Configure Supabase Auth
+### 4. Set up image storage (Vercel Blob)
 
-In the Supabase dashboard → **Authentication → Providers**:
-
-- **Google** — enable it. Paste your Google OAuth Client ID + Secret (Google Cloud Console → Credentials → OAuth 2.0 Client). Add `https://<your-project>.supabase.co/auth/v1/callback` as an authorised redirect URI in Google Cloud.
-- **Email** — **disable** it. Otherwise email/password sign-in remains callable via the JS SDK even though the UI has no form.
-
-In **Authentication → URL Configuration**, add `http://localhost:3000/auth/callback` to the allowed redirect URLs.
-
-### 4. Run the SQL migrations
-
-Open **SQL Editor** in the Supabase dashboard and run each file in order:
-
-| File | What it creates |
-|---|---|
-| `0001_init.sql` | `profiles`, `courses`, `grades` tables; auto-profile trigger; RLS policies |
-| `0002_marketing_cms.sql` | `site_settings`, `about_items`, `news_items`, `featured_teachers`; public-read RLS; seed data |
-| `0003_images.sql` | `courses.image_url`; `avatars` and `course-images` storage buckets; storage RLS |
-| `0004_course_teachers.sql` | `course_teachers` join table (main / assistant roles); unique constraints |
-| `0005_lessons.sql` | `lessons` table; teacher-scoped write RLS |
-| `0006_user_blocked.sql` | `profiles.blocked` boolean column |
-| `0007_news_image.sql` | `news_items.image_url`; `news-images` storage bucket; storage RLS |
+[vercel.com](https://vercel.com) → **Storage → Create Database → Blob**, then
+copy `BLOB_READ_WRITE_TOKEN` into `.env.local`. It works from any host, not only
+from apps deployed on Vercel.
 
 ### 5. Bootstrap the first admin
 
-No admin exists yet, so create one manually:
-
-1. **Supabase dashboard → Authentication → Users → "Add user"** — enter the Google email you want to be admin. Check **"Auto Confirm User"**.
-2. The signup trigger inserts a `profiles` row with `role = 'student'`. Promote it:
+1. `npm run dev`, open `http://localhost:3000/login` and sign in with Google.
+   You are created as a student.
+2. Promote yourself — Neon console → **SQL Editor** (or `npm run db:studio`):
    ```sql
-   update public.profiles set role = 'admin' where email = 'your-email@gmail.com';
+   update profiles set role = 'admin' where email = 'your-email@gmail.com';
    ```
-3. Run `npm run dev`, open `http://localhost:3000/login`, click **Continue with Google**, and sign in with that account. You'll land on `/admin`.
-4. From `/admin/users` you can now create teachers and additional admins.
-
-### 6. Start the dev server
-
-```bash
-npm run dev
-```
+3. Sign out and back in. You'll land on `/admin`, and from `/admin/users` you
+   can create teachers and more admins.
 
 Visit [http://localhost:3000](http://localhost:3000).
+
+## Database
+
+The schema lives in **`src/db/schema.ts`**. To change it:
+
+```bash
+# edit src/db/schema.ts, then:
+npm run db:generate   # writes a new SQL file to drizzle/
+npm run db:migrate    # applies it to DATABASE_URL_UNPOOLED (or DATABASE_URL)
+npm run db:studio     # browse / edit data in the browser
+```
+
+| Migration | What it creates |
+|---|---|
+| `0000_init.sql` | All app tables, enums, indexes and constraints |
+| `0001_seed_marketing.sql` | Default hero copy and three About cards |
+| `0002_auth.sql` | Better Auth tables (`sessions`, `accounts`, `verifications`) + `profiles.email_verified` |
+
+`profiles` doubles as Better Auth's user table (see `src/lib/auth/auth.ts`), so
+there is exactly one row per person.
 
 ## Routes
 
 | URL | Who sees it | Notes |
 |---|---|---|
 | `/` | Public | Marketing site — hero, about, courses, teachers, news |
+| `/courses`, `/courses/[id]` | Public | Course catalogue; lesson outline for signed-in users |
 | `/login` | Signed-out only | "Continue with Google" |
 | `/profile` | Any signed-in user | Edit name and avatar |
 | `/admin` | Admin only | Overview stats |
@@ -128,16 +155,16 @@ Visit [http://localhost:3000](http://localhost:3000).
 | `/admin/users/[id]` | Admin only | User detail — profile info + course assignments |
 | `/admin/courses` | Admin only | Course list with teacher names |
 | `/admin/courses/[id]` | Admin only | Course detail — image, description, teacher assignment, lessons |
+| `/admin/enrollments` | Admin only | Enrollment approval queue |
 | `/admin/news` | Admin only | News management with image uploads |
 | `/admin/content` | Admin only | Marketing CMS |
 | `/teacher` | Teacher only | Assigned courses |
-| `/teacher/grades` | Teacher only | Grade management |
+| `/teacher/courses/[id]` | Assigned teacher only | Lessons + enrolled students |
+| `/teacher/grades` | Teacher only | Add a grade |
 | `/student` | Student only | Dashboard |
+| `/student/courses` | Student only | Browse + enroll |
 | `/student/grades` | Student only | Personal grades |
 | `/student/timetable` | Student only | Timetable |
-
-Role enforcement lives in `middleware.ts`, which reads the user's role from
-`profiles` and redirects mismatched paths to their role's home page.
 
 ## Folder layout
 
@@ -145,32 +172,31 @@ Role enforcement lives in `middleware.ts`, which reads the user's role from
 src/
 ├── app/
 │   ├── (marketing)/          # Public site (header + footer layout)
-│   ├── (auth)/               # /login, /verify-email, server actions
+│   ├── (auth)/               # /login, sign-in / sign-out actions
 │   ├── (dashboard)/          # Sidebar + RBAC shell
-│   │   ├── admin/
-│   │   │   ├── users/        # User management + [id] detail page
-│   │   │   ├── courses/      # Course list + [id] detail
-│   │   │   ├── news/         # News management
-│   │   │   └── content/      # Marketing CMS tabs
+│   │   ├── admin/            # users, courses, enrollments, news, content
 │   │   ├── teacher/
 │   │   ├── student/
 │   │   └── profile/
-│   ├── auth/callback/        # Supabase OAuth redirect handler
-│   ├── layout.tsx            # Root (fonts, suppressHydrationWarning)
+│   ├── api/auth/[...all]/    # Better Auth endpoints (Google callback lives here)
+│   ├── auth/callback/        # Post-sign-in redirect to the role's home
+│   ├── layout.tsx
 │   └── globals.css
-├── components/
-│   ├── ui/                   # Base UI / shadcn primitives
-│   ├── auth/                 # GoogleSignIn button
-│   ├── dashboard/            # AppSidebar, UserMenu, nav-config
-│   ├── lessons/              # Lesson components and actions
-│   └── theme/                # ThemeProvider, ThemeToggle
+├── components/               # ui/, auth/, dashboard/, lessons/, courses/, theme/
+├── config/site.ts            # Branding — the one file to edit when rebranding
+├── db/
+│   ├── schema.ts             # Every table
+│   ├── index.ts              # Server-only Drizzle client
+│   ├── errors.ts             # Postgres error helpers
+│   └── queries/              # Reads shared by several pages
 ├── lib/
-│   ├── supabase/             # browser, server, middleware, admin, storage, session
-│   └── utils.ts              # cn()
-└── types/
-    └── db.ts                 # Role, Profile, ROLE_HOME
-middleware.ts                 # Route guard + RBAC redirects
-supabase/migrations/          # SQL schema (run in order, 0001 → 0007)
+│   ├── auth/                 # auth.ts (Better Auth), session, guards, middleware
+│   ├── storage.ts            # Vercel Blob uploads
+│   ├── site-settings.ts      # Hero + featured-ID lists
+│   └── …
+└── types/db.ts               # Role, Profile, ROLE_HOME
+drizzle/                      # Generated SQL migrations
+middleware.ts                 # Route guard + RBAC redirects (Node runtime)
 ```
 
 ## Managing users
@@ -182,22 +208,26 @@ Teachers, Students — each showing a count badge and a table of users in that r
   Google email, full name, and role. Students self-enroll on first sign-in.
 - **View** — opens the user detail page with profile info and (for
   teachers/admins) every course they are assigned to and their position.
-- **Block / Unblock** — suspends or reinstates the account. Blocking calls
-  Supabase's auth ban, invalidating all existing tokens immediately.
+- **Block / Unblock** — suspends or reinstates the account and signs the user
+  out everywhere.
 
 To change a role manually via SQL:
 
 ```sql
-update public.profiles set role = 'teacher' where email = 'someone@school.edu';
+update profiles set role = 'teacher' where email = 'someone@school.edu';
 ```
 
-## Storage buckets
+## Image storage
 
-| Bucket | Max size | Used for |
+Uploads go to one Vercel Blob store, in a folder per kind:
+
+| Folder | Max size | Used for |
 |---|---|---|
-| `avatars` | 2 MB | User profile photos (user-owned folder) |
-| `course-images` | 5 MB | Course cover images (admin-only write) |
-| `news-images` | 5 MB | News item cover images (admin-only write) |
+| `avatars/{userId}/` | 2 MB | User profile photos |
+| `course-images/{courseId}/` | 5 MB | Course cover images (admin only) |
+| `news-images/{newsId}/` | 5 MB | News item cover images (admin only) |
+
+JPG, PNG and WebP only. Re-uploading replaces the old file.
 
 ## Notes
 
