@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { uploadImage, validateImage } from "@/lib/supabase/storage";
+import { uploadImage, validateImage } from "@/lib/storage";
 import { authorize } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
@@ -36,7 +36,6 @@ export async function updateProfileAction(
 
   if (validation.kind === "ok") {
     const result = await uploadImage(
-      supabase,
       "avatars",
       user.id,
       validation.file,

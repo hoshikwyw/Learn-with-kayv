@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { validateImage, uploadImage } from "@/lib/supabase/storage";
+import { removeFolder, uploadImage, validateImage } from "@/lib/storage";
 import { authorize, requireAdmin } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
@@ -44,7 +44,6 @@ export async function createNewsAction(
 
   if (imageValidation.kind === "ok") {
     const result = await uploadImage(
-      supabase,
       "news-images",
       inserted.id,
       imageValidation.file,
@@ -91,7 +90,6 @@ export async function updateNewsAction(
 
   if (imageValidation.kind === "ok") {
     const result = await uploadImage(
-      supabase,
       "news-images",
       id,
       imageValidation.file,
@@ -116,12 +114,7 @@ export async function deleteNewsAction(formData: FormData) {
   const supabase = await createClient();
 
   // Clean up storage folder for this news item
-  const { data: files } = await supabase.storage.from("news-images").list(id);
-  if (files && files.length > 0) {
-    await supabase.storage
-      .from("news-images")
-      .remove(files.map((f) => `${id}/${f.name}`));
-  }
+  await removeFolder("news-images", id).catch(() => {});
 
   await supabase.from("news_items").delete().eq("id", id);
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { uploadImage, validateImage } from "@/lib/supabase/storage";
+import { uploadImage, validateImage } from "@/lib/storage";
 import { authorize, requireAdmin } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
@@ -36,7 +36,6 @@ export async function uploadCourseImageAction(
 
   const supabase = await createClient();
   const result = await uploadImage(
-    supabase,
     "course-images",
     courseId,
     validation.file,

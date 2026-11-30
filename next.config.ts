@@ -9,12 +9,11 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    // Allow Supabase Storage public URLs through next/image
+    // Allow Vercel Blob public URLs (src/lib/storage.ts) through next/image
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**.supabase.co",
-        pathname: "/storage/v1/object/public/**",
+        hostname: "*.public.blob.vercel-storage.com",
       },
       {
         // Google avatar URLs (default for OAuth users until they upload one)
