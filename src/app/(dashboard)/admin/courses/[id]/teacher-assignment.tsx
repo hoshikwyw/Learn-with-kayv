@@ -182,6 +182,12 @@ function AssignForm({
   // If a main teacher exists, default new assignments to "assistant".
   const defaultRole = hasMain ? "assistant" : "main";
 
+  // Labels for the closed trigger — without these, Base UI shows the raw
+  // value (the teacher's UUID) once something is picked.
+  const teacherItems = Object.fromEntries(
+    available.map((t) => [t.id, t.full_name ?? t.email]),
+  );
+
   return (
     <form
       action={formAction}
@@ -190,7 +196,7 @@ function AssignForm({
     >
       <input type="hidden" name="course_id" value={courseId} />
 
-      <Select name="teacher_id" required>
+      <Select name="teacher_id" items={teacherItems} required>
         <SelectTrigger>
           <SelectValue placeholder="Select a teacher..." />
         </SelectTrigger>
@@ -206,7 +212,12 @@ function AssignForm({
         </SelectContent>
       </Select>
 
-      <Select name="role" defaultValue={defaultRole} required>
+      <Select
+        name="role"
+        defaultValue={defaultRole}
+        items={{ main: "Main", assistant: "Assistant" }}
+        required
+      >
         <SelectTrigger>
           <SelectValue />
         </SelectTrigger>

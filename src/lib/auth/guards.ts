@@ -45,15 +45,10 @@ export type AuthorizeResult =
 export async function authorize(
   ...allowed: Role[]
 ): Promise<AuthorizeResult> {
+  // user and profile are the same row (see session.ts), so they are null together.
   const { user, profile } = await getCurrentUserAndProfile();
 
-  if (!user) return { ok: false, error: "You are not signed in." };
-  if (!profile) {
-    return {
-      ok: false,
-      error: "No profile found for your account. Ask an admin to add you.",
-    };
-  }
+  if (!user || !profile) return { ok: false, error: "You are not signed in." };
   if (profile.blocked) {
     return { ok: false, error: "This account has been blocked." };
   }
@@ -76,14 +71,9 @@ export async function requireUser(): Promise<AuthedSession> {
   return requireRole();
 }
 
-/** Admins only. Use for anything that reaches for the service-role client. */
+/** Admins only. */
 export async function requireAdmin(): Promise<AuthedSession> {
   return requireRole("admin");
-}
-
-/** Admins and teachers — course content, grades, lessons. */
-export async function requireStaff(): Promise<AuthedSession> {
-  return requireRole("admin", "teacher");
 }
 
 /**

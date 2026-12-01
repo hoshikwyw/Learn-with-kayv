@@ -33,7 +33,13 @@ inactivity). Replaced with services whose free plans need **no card** and
 | 3 | Better Auth (Google OAuth), session, middleware, admin users | `ae7e6a2` |
 | 4 | Image uploads → Vercel Blob | `8030743` |
 | 5 | Every query ported from the Supabase client to Drizzle | `c3c01be` |
-| 6 | Remove Supabase; docs | this commit |
+| 6 | Remove Supabase; docs | `5723a7f` |
+| — | Middleware moved to `src/` (it had never run) | `8e9feb5` |
+| — | Lazy DB client, so `next build` needs no credentials | `9bba8e9` |
+| A | No session cookie cache, post-login redirect, friendly sign-in errors | `e71eb24` |
+| B | Uploads fit Vercel's 4.5 MB cap; DB pool tuned for serverless | `502a223` |
+| C | Grade form: pickers, validation feedback, recent grades | `f791253` |
+| D | Dead code, Select labels, docs | this commit |
 
 **The big change: no RLS.** The browser never talks to the database, so every
 policy became a server-side check. `src/lib/auth/guards.ts` is now the security
@@ -64,6 +70,13 @@ props (e.g. `NewsItem` in `admin/news/news-row.tsx`). Those could import
   root file without a warning. Role-prefix redirects and the
   `?redirect=` param never happened; page guards and RLS hid it. Moved to
   `src/middleware.ts`.
+- **Select pickers showed raw values.** Base UI's `Select.Value` renders the
+  value itself unless the root gets `items`, so the admin "assign teacher"
+  picker displayed a UUID once chosen, and role pickers showed `main` /
+  `teacher`. All selects now pass `items`.
+- `ToastFromSearchParams` stripped `?toast=` and `?error=` with two separate
+  `router.replace` calls built from the same old URL, so the second put the
+  first param back.
 
 ---
 
@@ -265,6 +278,13 @@ Found while refactoring, not sought out:
 - **Schema changes go through Drizzle**: edit `src/db/schema.ts` →
   `npm run db:generate` → `npm run db:migrate`. Never hand-edit applied
   migrations.
+- **Upload limits live in `src/config/uploads.ts`** and must stay under
+  Vercel's 4.5 MB request cap. File inputs use `pickImage()` so a bad file is
+  rejected in the browser; actions re-check with `validateImage()`.
+- **Every `<Select>` gets `items`** (value → label), or the closed trigger
+  shows the raw value.
+- **Post-login destinations go through `safeRedirectPath()`** — never
+  redirect to a user-supplied URL directly.
 - **No `!` non-null assertions.** Use a guard that narrows the type.
 - **Format dates with `formatDate()`**, never bare `toLocaleDateString()` — the
   locale is pinned in config because a bare call resolves against the server's

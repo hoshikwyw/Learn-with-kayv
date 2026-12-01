@@ -56,7 +56,12 @@ export function CreateUserForm({ onSuccess }: { onSuccess?: () => void }) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="role">Role</Label>
-        <Select name="role" defaultValue="teacher" required>
+        <Select
+          name="role"
+          defaultValue="teacher"
+          items={{ teacher: "Teacher", admin: "Administrator" }}
+          required
+        >
           <SelectTrigger id="role">
             <SelectValue />
           </SelectTrigger>

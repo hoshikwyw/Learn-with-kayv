@@ -233,7 +233,7 @@ Blocked users: a `databaseHooks.session.create.before` hook refuses new sessions
 
 /teacher                   Teacher's course list
 /teacher/courses/[id]      Course viewer + lessons
-/teacher/grades            Enter student grades
+/teacher/grades            Enter grades + recent grades I recorded
 
 /student                   Student overview
 /student/courses           Browse & enroll in courses
@@ -340,13 +340,19 @@ Blocked users: a `databaseHooks.session.create.before` hook refuses new sessions
 
 ```
 /teacher/grades
-  Form: student email + course code + score (0–100)
-  
-  Server action:
-    1. Resolve student by email → profiles
-    2. Resolve course by code → courses
-    3. authorizeCourseStaff(course.id) — admin, or teacher in course_teachers
-    4. INSERT grades (student_id, course_id, teacher_id, score)
+  Page fetches:
+    - my courses, each with its APPROVED students (one join)
+    - the last 20 grades I entered
+
+  Form (grade-form.tsx): pick course → pick student (filtered to that
+  course) → score 0–100, ≤ 2 decimals. Course stays selected after save.
+
+  addGradeAction (teacher/grades/actions.ts):
+    1. authorizeCourseStaff(course_id) — admin, or teacher in course_teachers
+    2. validate score (numeric(5,2) range + precision)
+    3. student must have an APPROVED enrollment in that course
+    4. INSERT grades (student_id, course_id, teacher_id = me, score)
+    5. revalidate /teacher/grades and /student/grades
 ```
 
 ---
@@ -415,7 +421,7 @@ All mutations use Next.js `"use server"` functions — no separate API routes.
 | `admin/users/actions.ts` | `createUserAction`, `toggleBlockUserAction` |
 | `admin/content/actions.ts` | Hero, about items, featured news/courses/teachers (CRUD + reorder) |
 | `admin/news/actions.ts` | `createNewsAction`, `updateNewsAction`, `deleteNewsAction` |
-| `teacher/grades/page.tsx` | `addGrade` (inline action) |
+| `teacher/grades/actions.ts` | `addGradeAction` |
 | `src/lib/actions/enrollment.ts` | `enrollAction`, `unenrollAction` (shared by public + student pages) |
 | `profile/actions.ts` | `updateProfileAction` |
 | `components/lessons/actions.ts` | `createLessonAction`, `updateLessonAction`, `deleteLessonAction`, `moveLessonAction` |
