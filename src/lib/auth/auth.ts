@@ -64,10 +64,10 @@ export const auth = betterAuth({
       createdAt: "created_at",
       updatedAt: "updated_at",
     },
-    // Middleware reads the session on every navigation; a signed cookie cache
-    // saves a DB round-trip. Role/blocked changes reach middleware within this
-    // window — Server Actions always re-read the profile (see guards.ts).
-    cookieCache: { enabled: true, maxAge: 5 * 60 },
+    // No cookie cache, on purpose: every getSession() reads the session + user
+    // row from Postgres. That one indexed lookup buys correctness — a role
+    // change or a block applies on the very next request, with no "sign out
+    // and back in", and a blocked user's deleted sessions stop working at once.
   },
 
   account: {

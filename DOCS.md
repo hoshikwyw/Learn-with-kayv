@@ -202,7 +202,7 @@ Blocked users: a `databaseHooks.session.create.before` hook refuses new sessions
 
 | Layer | Mechanism |
 |-------|-----------|
-| **Routing** | `src/lib/auth/middleware.ts` — redirects users whose role doesn't match the URL prefix. Reads the role from Better Auth's signed cookie cache (≤ 5 min stale). Convenience only. |
+| **Routing** | `src/lib/auth/middleware.ts` — redirects users whose role doesn't match the URL prefix. Reads the session from Postgres (no cookie cache), so role changes and blocks apply on the next request. Convenience only. |
 | **Data** | `src/lib/auth/guards.ts` — `authorize()`, `requireRole()`, `requireAdmin()`, `authorizeCourseStaff()`. Re-read the profile from the database on every call, so role and `blocked` changes apply immediately. **Every server action and every page that reads private data must call one.** |
 
 #### Middleware rules

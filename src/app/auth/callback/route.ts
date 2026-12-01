@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
+import { safeRedirectPath } from "@/lib/auth/redirect";
 import { ROLE_HOME } from "@/types/db";
 
 /**
@@ -8,27 +9,23 @@ import { ROLE_HOME } from "@/types/db";
  * browser here — this only decides where to go next.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
-  const next = searchParams.get("redirect");
+  const { searchParams, origin } = request.nextUrl;
 
-  const { user, profile } = await getCurrentUserAndProfile();
-  if (!user) {
-    return NextResponse.redirect(`${origin}/login?error=no_session`);
-  }
+  const { profile } = await getCurrentUserAndProfile();
   if (!profile) {
-    return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent(
-        "No profile found. Ask an admin to create your account.",
-      )}`,
-    );
+    return NextResponse.redirect(new URL("/login?error=no_session", origin));
+  }
+  if (profile.blocked) {
+    return NextResponse.redirect(new URL("/login?error=account_blocked", origin));
   }
 
-  // Same-origin paths only — never "//evil.com".
-  if (next && next.startsWith("/") && !next.startsWith("//")) {
-    return NextResponse.redirect(`${origin}${next}?toast=signed_in`);
-  }
-
-  return NextResponse.redirect(
-    `${origin}${ROLE_HOME[profile.role]}?toast=signed_in`,
+  // The page they were headed to (middleware → /login?redirect=…), else home.
+  // Middleware still applies role rules on arrival, so a stale or foreign
+  // path just lands them on their own home.
+  const target = new URL(
+    safeRedirectPath(searchParams.get("redirect")) ?? ROLE_HOME[profile.role],
+    origin,
   );
+  target.searchParams.set("toast", "signed_in");
+  return NextResponse.redirect(target);
 }

@@ -15,18 +15,11 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, profile } = await getCurrentUserAndProfile();
+  const { profile } = await getCurrentUserAndProfile();
 
-  // Middleware already enforces this, but belt-and-suspenders for direct hits.
-  if (!user) redirect("/login");
-
-  if (!profile) {
-    redirect(
-      `/login?error=${encodeURIComponent(
-        "No profile found for your account. Ask an admin to add you.",
-      )}`,
-    );
-  }
+  // Middleware already enforces both, but belt-and-suspenders for direct hits.
+  if (!profile) redirect("/login");
+  if (profile.blocked) redirect("/login?error=account_blocked");
 
   return (
     <SidebarProvider>

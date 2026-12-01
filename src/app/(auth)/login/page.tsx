@@ -1,7 +1,15 @@
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { siteConfig } from "@/config/site";
+import { safeRedirectPath } from "@/lib/auth/redirect";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirect?: string }>;
+}) {
+  const { redirect } = await searchParams;
+  const redirectTo = safeRedirectPath(redirect);
+
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 text-center">
@@ -13,7 +21,7 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <GoogleSignIn label="Continue with Google" />
+      <GoogleSignIn label="Continue with Google" redirectTo={redirectTo} />
 
       <p className="text-center text-xs text-muted-foreground">
         Students self-enroll on first sign-in. Teachers and admins are added by

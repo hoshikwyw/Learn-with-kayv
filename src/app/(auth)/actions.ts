@@ -4,15 +4,22 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
+import { safeRedirectPath } from "@/lib/auth/redirect";
 
-export async function signInWithGoogleAction() {
+export async function signInWithGoogleAction(formData: FormData) {
+  // Where the user was headed before middleware sent them to /login.
+  const next = safeRedirectPath(formData.get("redirect"));
+  const callbackURL = next
+    ? `/auth/callback?redirect=${encodeURIComponent(next)}`
+    : "/auth/callback";
+
   let url: string | undefined;
   try {
     const res = await auth.api.signInSocial({
       body: {
         provider: "google",
-        // After Google, Better Auth lands here; the route picks the role home.
-        callbackURL: "/auth/callback",
+        // After Google, Better Auth lands here; the route picks where to go.
+        callbackURL,
         errorCallbackURL: "/login",
       },
       headers: await headers(),

@@ -57,7 +57,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 - **Google OAuth is the only sign-in method.** No email/password forms anywhere.
 - **Student** — created automatically on first Google sign-in (self-enroll).
 - **Teacher / Admin** — pre-created by an existing admin at `/admin/users`. The user must sign in with Google using the exact email the admin entered; Better Auth links the Google account to that row.
-- **Block / Unblock** — admins can suspend any account (except their own). Blocking deletes the user's sessions and a session hook refuses new sign-ins. A page already open may keep rendering for up to 5 minutes (the session cookie cache), but every action is refused immediately.
+- **Block / Unblock** — admins can suspend any account (except their own). Blocking deletes the user's sessions and a session hook refuses new sign-ins, so it takes effect on their very next click.
 
 ### Where access is enforced
 
@@ -117,7 +117,7 @@ from apps deployed on Vercel.
    ```sql
    update profiles set role = 'admin' where email = 'your-email@gmail.com';
    ```
-3. Sign out and back in. You'll land on `/admin`, and from `/admin/users` you
+3. Reload the page — the new role applies immediately. You'll land on `/admin`, and from `/admin/users` you
    can create teachers and more admins.
 
 Visit [http://localhost:3000](http://localhost:3000).

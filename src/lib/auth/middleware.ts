@@ -1,16 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "./auth";
-import type { Role } from "@/types/db";
-import { ROLE_HOME } from "@/types/db";
+import { toProfile } from "./session";
+import { ROLE_HOME, type Role } from "@/types/db";
 
 /**
  * Route gating — convenience, not security (see `src/lib/auth/guards.ts`).
  *
- * Reads the session through Better Auth's signed cookie cache, which carries
- * `role`, so most navigations cost no database round-trip.
+ * Runs only on paths that need a decision (protected areas + the login page),
+ * so public pages cost nothing. The session is read from Postgres each time,
+ * so a role change or a block applies on the very next navigation.
  */
 
-const AUTH_PATHS = ["/login", "/auth/callback"];
+const LOGIN_PATH = "/login";
 const ROLE_PREFIXES: Record<Role, string> = {
   admin: "/admin",
   teacher: "/teacher",
@@ -18,57 +19,58 @@ const ROLE_PREFIXES: Record<Role, string> = {
 };
 const SHARED_AUTH_PATHS = ["/profile"];
 
-function isProtected(pathname: string) {
-  return (
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/teacher") ||
-    pathname.startsWith("/student")
-  );
+function isRoleArea(pathname: string) {
+  return Object.values(ROLE_PREFIXES).some((p) => pathname.startsWith(p));
 }
 
 function requiresAuth(pathname: string) {
   return (
-    isProtected(pathname) ||
+    isRoleArea(pathname) ||
     SHARED_AUTH_PATHS.some((p) => pathname.startsWith(p))
   );
 }
 
-export async function updateSession(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const isAuthRoute = AUTH_PATHS.some((p) => pathname.startsWith(p));
+function redirectTo(request: NextRequest, pathname: string, params?: Record<string, string>) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, v);
+  return NextResponse.redirect(url);
+}
 
-  // Public pages that are not the login page don't need the session at all.
-  if (!requiresAuth(pathname) && !isAuthRoute) return NextResponse.next();
+export async function updateSession(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const isLogin = pathname === LOGIN_PATH;
+
+  // Public pages don't need the session at all.
+  if (!requiresAuth(pathname) && !isLogin) return NextResponse.next();
 
   const session = await auth.api.getSession({ headers: request.headers });
-  const user = session?.user;
+  const profile = session ? toProfile(session.user) : null;
 
-  // Unauthenticated users hitting a protected route → /login
-  if (!user && requiresAuth(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(url);
+  // Blocked accounts are treated as signed out — and told why. (Their
+  // sessions are deleted at block time; this covers a block applied by hand.)
+  if (profile?.blocked) {
+    return isLogin
+      ? NextResponse.next()
+      : redirectTo(request, LOGIN_PATH, { error: "account_blocked" });
   }
 
-  if (user) {
-    const role = ((user as { role?: Role }).role ?? "student") as Role;
-    const home = ROLE_HOME[role];
+  if (!profile) {
+    // Signed out on a protected page → /login, remembering where they were.
+    return requiresAuth(pathname)
+      ? redirectTo(request, LOGIN_PATH, { redirect: pathname + search })
+      : NextResponse.next();
+  }
 
-    // Redirect logged-in users away from the login page
-    if (isAuthRoute && pathname !== "/auth/callback") {
-      const url = request.nextUrl.clone();
-      url.pathname = home;
-      url.search = "";
-      return NextResponse.redirect(url);
-    }
+  const home = ROLE_HOME[profile.role];
 
-    // RBAC: only allow users to access their own role's prefix
-    if (isProtected(pathname) && !pathname.startsWith(ROLE_PREFIXES[role])) {
-      const url = request.nextUrl.clone();
-      url.pathname = home;
-      return NextResponse.redirect(url);
-    }
+  // Signed in → never show the login page.
+  if (isLogin) return redirectTo(request, home);
+
+  // RBAC: each role stays inside its own prefix.
+  if (isRoleArea(pathname) && !pathname.startsWith(ROLE_PREFIXES[profile.role])) {
+    return redirectTo(request, home);
   }
 
   return NextResponse.next();

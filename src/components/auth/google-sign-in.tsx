@@ -1,9 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { signInWithGoogleAction } from "@/app/(auth)/actions";
 
-export function GoogleSignIn({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleSignIn({
+  label = "Continue with Google",
+  redirectTo,
+}: {
+  label?: string;
+  /** Same-origin path to land on after sign-in (validated again server-side). */
+  redirectTo?: string | null;
+}) {
   return (
     <form action={signInWithGoogleAction}>
+      {redirectTo && <input type="hidden" name="redirect" value={redirectTo} />}
       <Button type="submit" variant="outline" className="w-full" size="lg">
         <GoogleIcon />
         {label}
