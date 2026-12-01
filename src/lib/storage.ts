@@ -1,6 +1,11 @@
 import "server-only";
 
 import { del, list, put } from "@vercel/blob";
+import {
+  IMAGE_MIME_TYPES,
+  imageFileError,
+  type ImageKind,
+} from "@/config/uploads";
 
 /**
  * Image storage on Vercel Blob (Hobby plan: free, no card).
@@ -18,9 +23,7 @@ import { del, list, put } from "@vercel/blob";
 
 export type Bucket = "avatars" | "course-images" | "news-images";
 
-const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-const EXT_BY_MIME: Record<string, string> = {
+const EXT_BY_MIME: Record<(typeof IMAGE_MIME_TYPES)[number], string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
@@ -31,12 +34,13 @@ export type UploadResult =
   | { ok: false; error: string };
 
 /**
- * Validates the incoming File from a multipart form action.
- * Returns `missing` if no file was provided (i.e. the user didn't pick one).
+ * Validates the incoming File from a multipart form action against the
+ * shared rules in `src/config/uploads.ts` (the forms check the same rules
+ * before sending). Returns `missing` if the user didn't pick a file.
  */
 export function validateImage(
   file: FormDataEntryValue | null,
-  maxBytes: number,
+  kind: ImageKind,
 ):
   | { kind: "missing" }
   | { kind: "ok"; file: File; ext: string }
@@ -44,14 +48,13 @@ export function validateImage(
   if (!(file instanceof File) || file.size === 0) {
     return { kind: "missing" };
   }
-  if (!ALLOWED_MIME.has(file.type)) {
-    return { kind: "error", message: "Image must be JPG, PNG or WebP." };
-  }
-  if (file.size > maxBytes) {
-    const mb = Math.floor(maxBytes / (1024 * 1024));
-    return { kind: "error", message: `Image is too large. Max ${mb}MB.` };
-  }
-  return { kind: "ok", file, ext: EXT_BY_MIME[file.type] };
+  const error = imageFileError(file, kind);
+  if (error) return { kind: "error", message: error };
+  return {
+    kind: "ok",
+    file,
+    ext: EXT_BY_MIME[file.type as keyof typeof EXT_BY_MIME],
+  };
 }
 
 function folderPrefix(bucket: Bucket, folder: string) {

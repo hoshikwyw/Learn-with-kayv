@@ -9,8 +9,6 @@ import { uploadImage, validateImage } from "@/lib/storage";
 import { authorize, requireAdmin } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
-const COURSE_MAX_BYTES = 5 * 1024 * 1024;
-
 function bump(courseId: string) {
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath("/admin/courses");
@@ -31,7 +29,7 @@ export async function uploadCourseImageAction(
 
   if (!courseId) return { error: "Missing course id." };
 
-  const validation = validateImage(file, COURSE_MAX_BYTES);
+  const validation = validateImage(file, "course");
   if (validation.kind === "missing") {
     return { error: "Pick an image to upload." };
   }

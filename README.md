@@ -224,10 +224,12 @@ Uploads go to one Vercel Blob store, in a folder per kind:
 | Folder | Max size | Used for |
 |---|---|---|
 | `avatars/{userId}/` | 2 MB | User profile photos |
-| `course-images/{courseId}/` | 5 MB | Course cover images (admin only) |
-| `news-images/{newsId}/` | 5 MB | News item cover images (admin only) |
+| `course-images/{courseId}/` | 4 MB | Course cover images (admin only) |
+| `news-images/{newsId}/` | 4 MB | News item cover images (admin only) |
 
-JPG, PNG and WebP only. Re-uploading replaces the old file.
+JPG, PNG and WebP only. Re-uploading replaces the old file. Limits live in
+`src/config/uploads.ts` and stay under Vercel's 4.5 MB request cap — the
+forms check them before uploading.
 
 ## Notes
 

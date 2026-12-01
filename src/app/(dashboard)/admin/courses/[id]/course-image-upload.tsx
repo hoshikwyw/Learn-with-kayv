@@ -7,6 +7,8 @@ import { Image as ImageIcon, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { uploadCourseImageAction } from "./actions";
+import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
+import { pickImage } from "@/lib/pick-image";
 
 export function CourseImageUpload({
   courseId,
@@ -37,12 +39,8 @@ export function CourseImageUpload({
   }, [initialImageUrl]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-    setPreviewUrl(URL.createObjectURL(file));
+    const file = pickImage(e, "course");
+    setPreviewUrl(file ? URL.createObjectURL(file) : null);
   }
 
   const displayed = previewUrl ?? initialImageUrl;
@@ -80,7 +78,7 @@ export function CourseImageUpload({
           id="course-image"
           name="image"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={IMAGE_ACCEPT}
           className="sr-only"
           onChange={handleFileChange}
         />
@@ -91,7 +89,7 @@ export function CourseImageUpload({
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        JPG, PNG, or WebP. Max 5MB. Recommended 16:9 (e.g. 1280×720).
+        {imageHint("course")}. Recommended 16:9 (e.g. 1280×720).
       </p>
     </form>
   );

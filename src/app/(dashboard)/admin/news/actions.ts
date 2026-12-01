@@ -9,8 +9,6 @@ import { getIdList, setIdList } from "@/lib/site-settings";
 import { authorize, requireAdmin } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
-const NEWS_MAX_BYTES = 5 * 1024 * 1024;
-
 function bump() {
   revalidatePath("/admin/news");
   revalidatePath("/admin/content");
@@ -32,7 +30,7 @@ export async function createNewsAction(
     return { error: "Title, body, and date are required." };
   }
 
-  const imageValidation = validateImage(formData.get("image"), NEWS_MAX_BYTES);
+  const imageValidation = validateImage(formData.get("image"), "news");
   if (imageValidation.kind === "error") return { error: imageValidation.message };
 
   const [inserted] = await db
@@ -74,7 +72,7 @@ export async function updateNewsAction(
     return { error: "All fields are required." };
   }
 
-  const imageValidation = validateImage(formData.get("image"), NEWS_MAX_BYTES);
+  const imageValidation = validateImage(formData.get("image"), "news");
   if (imageValidation.kind === "error") return { error: imageValidation.message };
 
   const updated = await db

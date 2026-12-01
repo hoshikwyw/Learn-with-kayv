@@ -429,10 +429,10 @@ One public Vercel Blob store (`BLOB_READ_WRITE_TOKEN`), one folder per kind:
 | Folder | Max size | Used for | Who can write |
 |--------|----------|----------|---------------|
 | `avatars/{userId}/` | 2 MB | User profile photos | Owner only |
-| `course-images/{courseId}/` | 5 MB | Course cover images | Admins only |
-| `news-images/{newsId}/` | 5 MB | News article images | Admins only |
+| `course-images/{courseId}/` | 4 MB | Course cover images | Admins only |
+| `news-images/{newsId}/` | 4 MB | News article images | Admins only |
 
-**Accepted formats:** JPEG, PNG, WebP
+**Accepted formats:** JPEG, PNG, WebP. Limits are defined once in `src/config/uploads.ts` (used by the forms and the actions) and kept below Vercel's 4.5 MB request-body cap.
 
 The token can write anywhere in the store, so "who can write" is enforced by the
 calling action's guard — call `uploadImage()` only after the access check.

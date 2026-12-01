@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createNewsAction } from "./actions";
+import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
+import { pickImage } from "@/lib/pick-image";
 
 export function CreateNewsForm({ onSuccess }: { onSuccess?: () => void }) {
   const [state, formAction, pending] = useActionState(createNewsAction, undefined);
@@ -29,7 +31,7 @@ export function CreateNewsForm({ onSuccess }: { onSuccess?: () => void }) {
   }, [state]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const file = pickImage(e, "news");
     setPreviewUrl(file ? URL.createObjectURL(file) : null);
   }
 
@@ -103,7 +105,7 @@ export function CreateNewsForm({ onSuccess }: { onSuccess?: () => void }) {
             id="news-image"
             name="image"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={IMAGE_ACCEPT}
             className="sr-only"
             onChange={handleFileChange}
           />
@@ -121,7 +123,7 @@ export function CreateNewsForm({ onSuccess }: { onSuccess?: () => void }) {
             </button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">JPG, PNG, or WebP · max 5 MB</p>
+        <p className="text-xs text-muted-foreground">{imageHint("news")}</p>
       </div>
 
       <Button type="submit" disabled={pending}>

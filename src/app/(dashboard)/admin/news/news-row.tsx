@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteNewsAction, updateNewsAction } from "./actions";
 import { formatDate } from "@/lib/format";
+import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
+import { pickImage } from "@/lib/pick-image";
 
 export type NewsItem = {
   id: string;
@@ -36,7 +38,7 @@ export function NewsRow({ item }: { item: NewsItem }) {
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const file = pickImage(e, "news");
     setPreviewUrl(file ? URL.createObjectURL(file) : null);
   }
 
@@ -99,11 +101,11 @@ export function NewsRow({ item }: { item: NewsItem }) {
                   id={editImageId}
                   name="image"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={IMAGE_ACCEPT}
                   className="sr-only"
                   onChange={handleFileChange}
                 />
-                <span className="text-xs text-muted-foreground">optional · max 5 MB</span>
+                <span className="text-xs text-muted-foreground">Optional · {imageHint("news")}</span>
               </div>
             </div>
 

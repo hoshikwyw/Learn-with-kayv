@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { updateProfileAction } from "./actions";
 import { initials } from "@/lib/format";
+import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
+import { pickImage } from "@/lib/pick-image";
 
 export function ProfileEditForm({
   initialFullName,
@@ -42,13 +44,8 @@ export function ProfileEditForm({
   }, [state]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
+    const file = pickImage(e, "avatar");
+    setPreviewUrl(file ? URL.createObjectURL(file) : null);
   }
 
   const displayedAvatar = previewUrl ?? initialAvatarUrl ?? undefined;
@@ -73,12 +70,12 @@ export function ProfileEditForm({
             id="avatar"
             name="avatar"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={IMAGE_ACCEPT}
             className="sr-only"
             onChange={handleFileChange}
           />
           <p className="text-xs text-muted-foreground">
-            JPG, PNG, or WebP. Max 2MB.
+            {imageHint("avatar")}
           </p>
         </div>
       </div>

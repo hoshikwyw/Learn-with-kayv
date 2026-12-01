@@ -31,9 +31,22 @@ function getDb(): Db {
       "Missing DATABASE_URL. Locally: copy the pooled connection string from Neon into .env.local. On Vercel: add it under Settings → Environment Variables, then redeploy.",
     );
   }
-  const instance = drizzle(postgres(url, { prepare: false, max: 5 }), {
-    schema,
+  const client = postgres(url, {
+    // Required behind Neon's PgBouncer pooler (transaction mode).
+    prepare: false,
+    // Per server instance. Neon's pooler multiplexes these onto real
+    // Postgres connections, so a few per instance is plenty.
+    max: 5,
+    // Serverless instances get frozen between requests; a socket left open
+    // across a freeze is often dead on thaw. Closing idle connections after
+    // 20 s avoids "connection terminated" errors on the next request.
+    idle_timeout: 20,
+    // A Neon compute that has scaled to zero takes a few seconds to wake.
+    connect_timeout: 15,
+    // Recycle long-lived connections so none outlives a pooler restart.
+    max_lifetime: 60 * 30,
   });
+  const instance = drizzle(client, { schema });
   globalForDb.db = instance;
   return instance;
 }

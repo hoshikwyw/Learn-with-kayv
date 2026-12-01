@@ -8,8 +8,6 @@ import { uploadImage, validateImage } from "@/lib/storage";
 import { authorize } from "@/lib/auth/guards";
 import type { ActionState } from "@/lib/actions/state";
 
-const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
-
 export async function updateProfileAction(
   _prev: ActionState,
   formData: FormData,
@@ -28,7 +26,7 @@ export async function updateProfileAction(
     return { error: "Full name must be 100 characters or fewer." };
   }
 
-  const validation = validateImage(file, AVATAR_MAX_BYTES);
+  const validation = validateImage(file, "avatar");
   if (validation.kind === "error") return { error: validation.message };
 
   // Only these two columns: role/blocked/email are never user-editable.

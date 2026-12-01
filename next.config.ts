@@ -3,9 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      // Allow up to 6MB in server-action POST bodies (default is 1MB).
-      // Avatar uploads are capped at 2MB and course images at 5MB.
-      bodySizeLimit: "6mb",
+      // Server-action POST bodies (default 1 MB). Matches Vercel's own 4.5 MB
+      // request cap — anything larger never reaches the app there anyway.
+      // Per-image limits (≤ 4 MB) live in src/config/uploads.ts.
+      bodySizeLimit: "4.5mb",
     },
   },
   images: {
