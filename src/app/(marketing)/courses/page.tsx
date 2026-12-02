@@ -10,6 +10,7 @@ import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import type { EnrollmentStatus } from "@/types/db";
 import { EmptyState } from "@/components/ui/empty-state";
+import { siteConfig } from "@/config/site";
 import { CourseCover } from "@/components/courses/course-cover";
 
 export const metadata = { title: "Courses" };
@@ -29,12 +30,18 @@ export default async function PublicCoursesPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-6 py-16">
       {/* Header */}
-      <div className="mb-10">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          All Courses
+      <div className="mb-10 max-w-2xl">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+          Catalogue
+        </p>
+        <h1 className="text-balance text-3xl font-bold tracking-tight md:text-4xl">
+          All {siteConfig.terminology.courses.toLowerCase()}
         </h1>
-        <p className="mt-2 text-muted-foreground">
+        <p className="mt-2 text-pretty text-muted-foreground">
           Browse everything on offer and enroll in the courses you want to take.
+          {list.length > 0 && (
+            <span className="text-foreground/70"> {list.length} available.</span>
+          )}
         </p>
       </div>
 

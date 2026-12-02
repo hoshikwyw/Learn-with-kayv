@@ -42,6 +42,8 @@ import { isUuid } from "@/lib/ids";
 import { ROLE_HOME } from "@/types/db";
 import { formatDate, initials } from "@/lib/format";
 import { CourseCover } from "@/components/courses/course-cover";
+import { SectionHeader } from "@/components/marketing/section-header";
+import { siteConfig } from "@/config/site";
 
 // Icons available to the About-items "icon" field. Keep this list in sync
 // with what the admin can pick from (or accept as a string).
@@ -142,89 +144,123 @@ export default async function LandingPage() {
   return (
     <>
       {/* Hero */}
-      <section className="mx-auto flex w-full max-w-7xl flex-col items-center gap-8 px-6 py-24 text-center md:py-32">
-        {hero.badge && (
-          <span className="rounded-full border border-border/80 bg-muted/30 px-4 py-1.5 text-xs font-medium text-muted-foreground">
-            {hero.badge}
-          </span>
-        )}
-        <h1 className="max-w-3xl text-balance text-4xl font-semibold tracking-tight md:text-6xl">
-          {hero.title}
-        </h1>
-        <p className="max-w-xl text-balance text-base text-muted-foreground md:text-lg">
-          {hero.subtitle}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {dashboardHref ? (
-            <Button size="lg" render={<Link href={dashboardHref} />}>
-              <LayoutDashboard className="size-4" />
-              Go to dashboard
-            </Button>
-          ) : (
-            <Button size="lg" render={<Link href="/login" />}>
-              Get started <ArrowRight className="ml-1 size-4" />
-            </Button>
+      <section className="relative isolate overflow-hidden">
+        {/* Decorative brand glow + faint grid. Colours come from --primary, so
+            every theme preset (and dark mode) gets its own version. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute left-1/2 top-[-12rem] h-[32rem] w-[56rem] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
+          <div className="absolute right-[-10rem] top-40 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:56px_56px] opacity-40 [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]" />
+        </div>
+
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-7 px-6 py-24 text-center md:py-32">
+          {hero.badge && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-medium text-primary">
+              <Sparkles className="size-3.5" aria-hidden />
+              {hero.badge}
+            </span>
           )}
+          <h1 className="max-w-4xl text-balance text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+            {hero.title}
+          </h1>
+          <p className="max-w-2xl text-pretty text-base text-muted-foreground md:text-lg">
+            {hero.subtitle}
+          </p>
+          <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+            {dashboardHref ? (
+              <Button
+                className="h-11 w-full px-6 text-sm sm:w-auto"
+                render={<Link href={dashboardHref} />}
+              >
+                <LayoutDashboard className="size-4" />
+                Go to dashboard
+              </Button>
+            ) : (
+              <Button
+                className="h-11 w-full px-6 text-sm sm:w-auto"
+                render={<Link href="/login" />}
+              >
+                Get started
+                <ArrowRight className="size-4" />
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              className="h-11 w-full bg-background/60 px-6 text-sm sm:w-auto"
+              render={<Link href="/courses" />}
+            >
+              <BookOpen className="size-4" />
+              Browse {siteConfig.terminology.courses.toLowerCase()}
+            </Button>
+          </div>
         </div>
       </section>
 
       {/* About */}
       {aboutItems.length > 0 && (
-        <section id="about" className="border-y border-border/60 bg-muted/20">
-          <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-20 md:grid-cols-3">
-            {aboutItems.map((item) => {
-              const Icon = ICON_MAP[item.icon] ?? Sparkles;
-              return (
-                <div key={item.id} className="flex flex-col gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="size-5" />
+        <section id="about" className="scroll-mt-20 border-y border-border/60 bg-muted/30">
+          <div className="mx-auto w-full max-w-7xl px-6 py-20">
+            <SectionHeader
+              eyebrow="Why us"
+              title={`What makes ${siteConfig.name} different`}
+              align="center"
+            />
+            <div className="grid gap-5 md:grid-cols-3">
+              {aboutItems.map((item) => {
+                const Icon = ICON_MAP[item.icon] ?? Sparkles;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-6 shadow-xs transition-shadow hover:shadow-md"
+                  >
+                    <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-5" aria-hidden />
+                    </div>
+                    <h3 className="text-lg font-semibold tracking-tight">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
                   </div>
-                  <h3 className="text-lg font-semibold tracking-tight">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">{item.body}</p>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </section>
       )}
 
       {/* Courses */}
       {featuredCourses.length > 0 && (
-        <section id="courses" className="mx-auto w-full max-w-7xl px-6 py-20">
-          <div className="mb-10 flex items-end justify-between">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Our courses
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                A taste of what we offer.
-              </p>
-            </div>
-            <Link
-              href="/courses"
-              className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-            >
-              View all <ArrowRight className="size-4" />
-            </Link>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
+        <section id="courses" className="mx-auto w-full max-w-7xl scroll-mt-20 px-6 py-20">
+          <SectionHeader
+            eyebrow={siteConfig.terminology.courses}
+            title="Featured courses"
+            description="A taste of what we offer."
+            action={<ViewAllLink href="/courses" label="All courses" />}
+          />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {featuredCourses.map((c) => (
-              <Link key={c.id} href={`/courses/${c.id}`} className="group">
-                <Card className="overflow-hidden border-border/60 pt-0 transition-shadow group-hover:shadow-md">
+              <Link
+                key={c.id}
+                href={`/courses/${c.id}`}
+                className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Card className="h-full overflow-hidden border-border/60 pt-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-lg motion-reduce:transform-none">
                   <CourseCover src={c.image_url} alt={c.title} zoomOnHover />
                   <CardHeader>
                     <Badge variant="secondary" className="w-fit">
                       {c.code}
                     </Badge>
-                    <CardTitle className="text-base font-semibold leading-snug">
+                    <CardTitle className="text-base font-semibold leading-snug group-hover:text-primary">
                       {c.title}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-sm text-muted-foreground">
-                    {c.description ?? "—"}
-                  </CardContent>
+                  {c.description && (
+                    <CardContent className="line-clamp-3 text-sm text-muted-foreground">
+                      {c.description}
+                    </CardContent>
+                  )}
                 </Card>
               </Link>
             ))}
@@ -236,22 +272,23 @@ export default async function LandingPage() {
       {featuredTeachers.length > 0 && (
         <section
           id="teachers"
-          className="border-y border-border/60 bg-muted/20"
+          className="scroll-mt-20 border-y border-border/60 bg-muted/30"
         >
           <div className="mx-auto w-full max-w-7xl px-6 py-20">
-            <div className="mb-10">
-              <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Meet the teachers
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                The people who run the classroom.
-              </p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <SectionHeader
+              eyebrow="Our team"
+              title="Meet the teachers"
+              description="The people who run the classroom."
+              align="center"
+            />
+            <div className="flex flex-wrap justify-center gap-5">
               {featuredTeachers.map((t) => (
-                <Card key={t.id} className="border-border/60 text-center">
+                <Card
+                  key={t.id}
+                  className="w-full border-border/60 text-center sm:w-[calc(50%-0.625rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]"
+                >
                   <CardContent className="flex flex-col items-center gap-3 pt-6">
-                    <Avatar className="size-20">
+                    <Avatar className="size-20 ring-4 ring-primary/10">
                       {t.avatar_url && (
                         <AvatarImage src={t.avatar_url} alt={t.full_name} />
                       )}
@@ -262,7 +299,7 @@ export default async function LandingPage() {
                     <div>
                       <p className="font-semibold">{t.full_name}</p>
                       {t.bio && (
-                        <p className="mt-2 text-xs text-muted-foreground">
+                        <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-muted-foreground">
                           {t.bio}
                         </p>
                       )}
@@ -277,40 +314,38 @@ export default async function LandingPage() {
 
       {/* News */}
       {featuredNews.length > 0 && (
-        <section id="news" className="mx-auto w-full max-w-7xl px-6 py-20">
-          <div className="mb-10 flex items-end justify-between">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Latest news
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                What&apos;s been happening on campus.
-              </p>
-            </div>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
+        <section id="news" className="mx-auto w-full max-w-7xl scroll-mt-20 px-6 py-20">
+          <SectionHeader
+            eyebrow="News"
+            title="Latest from campus"
+            description="Announcements, events and milestones."
+          />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {featuredNews.map((n) => (
               <Card key={n.id} className="overflow-hidden border-border/60 pt-0">
-                {n.image_url && (
+                {n.image_url ? (
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
                     <Image
                       src={n.image_url}
-                      alt={n.title}
+                      alt=""
                       fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       className="object-cover"
                     />
                   </div>
+                ) : (
+                  <div aria-hidden className="h-1.5 w-full bg-primary/70" />
                 )}
                 <CardHeader>
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {formatDate(n.published_on)}
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <Calendar className="size-3.5" aria-hidden />
+                    <time dateTime={n.published_on}>{formatDate(n.published_on)}</time>
                   </p>
                   <CardTitle className="text-base font-semibold leading-snug">
                     {n.title}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
+                <CardContent className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">
                   {n.body}
                 </CardContent>
               </Card>
@@ -318,7 +353,46 @@ export default async function LandingPage() {
           </div>
         </section>
       )}
+
+      {/* Closing call to action — only for visitors who aren't signed in. */}
+      {!dashboardHref && (
+        <section className="mx-auto w-full max-w-7xl px-6 pb-24 pt-4">
+          <div className="relative isolate overflow-hidden rounded-2xl bg-primary px-6 py-14 text-center text-primary-foreground sm:px-12">
+            <div
+              aria-hidden
+              className="absolute -right-16 -top-16 -z-10 size-64 rounded-full bg-primary-foreground/10 blur-2xl"
+            />
+            <h2 className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
+              Ready to start learning?
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-pretty text-primary-foreground/80">
+              Sign in with your Google account — students are set up
+              automatically on their first visit.
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-8 h-11 px-6 text-sm"
+              render={<Link href="/login" />}
+            >
+              Sign in with Google
+              <ArrowRight className="size-4" />
+            </Button>
+          </div>
+        </section>
+      )}
     </>
+  );
+}
+
+function ViewAllLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1 rounded-md py-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {label}
+      <ArrowRight className="size-4" aria-hidden />
+    </Link>
   );
 }
 
