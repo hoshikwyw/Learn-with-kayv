@@ -55,7 +55,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
   return (
     <form action={formAction} className="space-y-4">
       <div className="space-y-2">
-        <Label>Course</Label>
+        <Label htmlFor="grade-course">Course</Label>
         <Select
           name="course_id"
           value={courseId}
@@ -66,7 +66,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
           }}
           required
         >
-          <SelectTrigger>
+          <SelectTrigger id="grade-course">
             <SelectValue placeholder="Select a course…" />
           </SelectTrigger>
           <SelectContent>
@@ -80,7 +80,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
       </div>
 
       <div className="space-y-2">
-        <Label>Student</Label>
+        <Label htmlFor="grade-student">Student</Label>
         <Select
           name="student_id"
           value={studentId}
@@ -89,7 +89,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
           disabled={!course || students.length === 0}
           required
         >
-          <SelectTrigger>
+          <SelectTrigger id="grade-student">
             <SelectValue
               placeholder={
                 !course

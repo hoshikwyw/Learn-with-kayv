@@ -43,9 +43,9 @@ export function TeachersTab({
     <div className="space-y-8">
       <section className="space-y-3">
         <div>
-          <h3 className="text-lg font-semibold">
+          <h2 className="text-lg font-semibold">
             Featured on landing ({featured.length}/5)
-          </h3>
+          </h2>
           <p className="text-sm text-muted-foreground">
             Card shows avatar + name + bio. Bio is editable here only.
           </p>
@@ -71,7 +71,7 @@ export function TeachersTab({
 
       <section className="space-y-3">
         <div>
-          <h3 className="text-lg font-semibold">Available teachers</h3>
+          <h2 className="text-lg font-semibold">Available teachers</h2>
           <p className="text-sm text-muted-foreground">
             Teachers from /admin/users. Click + to feature.
           </p>
@@ -190,14 +190,14 @@ function FeaturedTeacherRow({
             <form action={moveFeaturedTeacherAction}>
               <input type="hidden" name="id" value={teacher.id} />
               <input type="hidden" name="direction" value="up" />
-              <Button type="submit" size="icon-sm" variant="ghost" disabled={isFirst}>
+              <Button type="submit" size="icon-sm" aria-label={`Move ${teacher.full_name} up`} variant="ghost" disabled={isFirst}>
                 <ArrowUp className="size-4" />
               </Button>
             </form>
             <form action={moveFeaturedTeacherAction}>
               <input type="hidden" name="id" value={teacher.id} />
               <input type="hidden" name="direction" value="down" />
-              <Button type="submit" size="icon-sm" variant="ghost" disabled={isLast}>
+              <Button type="submit" size="icon-sm" aria-label={`Move ${teacher.full_name} down`} variant="ghost" disabled={isLast}>
                 <ArrowDown className="size-4" />
               </Button>
             </form>
@@ -209,6 +209,7 @@ function FeaturedTeacherRow({
               <Button
                 type="submit"
                 size="icon-sm"
+                aria-label={`Refresh ${teacher.full_name} from profile`}
                 variant="ghost"
                 title="Refresh name and avatar from profile"
               >
@@ -217,7 +218,7 @@ function FeaturedTeacherRow({
             </form>
             <form action={removeFeaturedTeacherAction}>
               <input type="hidden" name="id" value={teacher.id} />
-              <Button type="submit" size="icon-sm" variant="ghost">
+              <Button type="submit" size="icon-sm" aria-label={`Remove ${teacher.full_name}`} variant="ghost">
                 <X className="size-4" />
               </Button>
             </form>

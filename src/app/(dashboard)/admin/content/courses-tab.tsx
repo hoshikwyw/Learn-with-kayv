@@ -31,9 +31,9 @@ export function CoursesTab({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-semibold">
+            <h2 className="text-lg font-semibold">
               Featured on landing ({featured.length}/3)
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               These appear in the Courses section, in this order.
             </p>
@@ -66,20 +66,20 @@ export function CoursesTab({
                   <form action={moveFeaturedCourseAction}>
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="direction" value="up" />
-                    <Button type="submit" size="icon-sm" variant="ghost" disabled={idx === 0}>
+                    <Button type="submit" size="icon-sm" aria-label={`Move ${c.title} up`} variant="ghost" disabled={idx === 0}>
                       <ArrowUp className="size-4" />
                     </Button>
                   </form>
                   <form action={moveFeaturedCourseAction}>
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="direction" value="down" />
-                    <Button type="submit" size="icon-sm" variant="ghost" disabled={idx === featured.length - 1}>
+                    <Button type="submit" size="icon-sm" aria-label={`Move ${c.title} down`} variant="ghost" disabled={idx === featured.length - 1}>
                       <ArrowDown className="size-4" />
                     </Button>
                   </form>
                   <form action={removeFeaturedCourseAction}>
                     <input type="hidden" name="id" value={c.id} />
-                    <Button type="submit" size="icon-sm" variant="ghost">
+                    <Button type="submit" size="icon-sm" aria-label={`Remove ${c.title}`} variant="ghost">
                       <X className="size-4" />
                     </Button>
                   </form>
@@ -92,7 +92,7 @@ export function CoursesTab({
 
       <section className="space-y-3">
         <div>
-          <h3 className="text-lg font-semibold">Available courses</h3>
+          <h2 className="text-lg font-semibold">Available courses</h2>
           <p className="text-sm text-muted-foreground">
             Click + to feature on the landing page.
           </p>

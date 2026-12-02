@@ -66,7 +66,7 @@ export function LessonRow({
   if (editing) {
     return (
       <Card>
-        <CardContent className="space-y-3 pt-6">
+        <CardContent className="space-y-3">
           <form action={formAction} className="space-y-3">
             <input type="hidden" name="id" value={lesson.id} />
             <input type="hidden" name="course_id" value={lesson.course_id} />
@@ -115,12 +115,12 @@ export function LessonRow({
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6">
-        <div className="flex items-start gap-3">
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
           <span className="rounded-md bg-muted px-2 py-1 text-xs font-mono text-muted-foreground">
             {String(index + 1).padStart(2, "0")}
           </span>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1 basis-52">
             <h3 className="font-semibold leading-snug">{lesson.title}</h3>
             {lesson.body && (
               <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">
@@ -130,12 +130,12 @@ export function LessonRow({
           </div>
 
           {canEdit && (
-            <div className="flex shrink-0 gap-1">
+            <div className="ml-auto flex shrink-0 gap-1">
               <form action={moveLessonAction}>
                 <input type="hidden" name="id" value={lesson.id} />
                 <input type="hidden" name="course_id" value={lesson.course_id} />
                 <input type="hidden" name="direction" value="up" />
-                <Button type="submit" size="icon-sm" variant="ghost" disabled={isFirst}>
+                <Button type="submit" size="icon-sm" aria-label={`Move ${lesson.title} up`} variant="ghost" disabled={isFirst}>
                   <ArrowUp className="size-4" />
                 </Button>
               </form>
@@ -143,13 +143,14 @@ export function LessonRow({
                 <input type="hidden" name="id" value={lesson.id} />
                 <input type="hidden" name="course_id" value={lesson.course_id} />
                 <input type="hidden" name="direction" value="down" />
-                <Button type="submit" size="icon-sm" variant="ghost" disabled={isLast}>
+                <Button type="submit" size="icon-sm" aria-label={`Move ${lesson.title} down`} variant="ghost" disabled={isLast}>
                   <ArrowDown className="size-4" />
                 </Button>
               </form>
               <Button
                 type="button"
                 size="icon-sm"
+                aria-label={`Edit ${lesson.title}`}
                 variant="ghost"
                 onClick={() => setEditing(true)}
               >
@@ -158,6 +159,7 @@ export function LessonRow({
               <Button
                 type="button"
                 size="icon-sm"
+                aria-label={`Delete ${lesson.title}`}
                 variant="ghost"
                 disabled={isDeleting}
                 onClick={handleDelete}

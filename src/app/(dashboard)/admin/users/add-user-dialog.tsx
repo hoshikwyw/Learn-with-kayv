@@ -40,7 +40,7 @@ export function AddUserDialog() {
             </div>
             <Dialog.Close
               render={
-                <Button variant="ghost" size="icon" className="-mt-1 -mr-2 shrink-0">
+                <Button variant="ghost" size="icon" aria-label="Close" className="-mt-1 -mr-2 shrink-0">
                   <X className="size-4" />
                 </Button>
               }

@@ -26,7 +26,7 @@ export function AppSidebar({ profile }: { profile: Profile }) {
 
   return (
     <Sidebar collapsible="icon" variant="inset">
-      <SidebarHeader className="border-b border-sidebar-border/60">
+      <SidebarHeader role="banner" className="border-b border-sidebar-border/60">
         <Brand
           href={null}
           variant="boxed"
@@ -35,7 +35,7 @@ export function AppSidebar({ profile }: { profile: Profile }) {
         />
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent role="navigation" aria-label="Main">
         {groups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
@@ -52,6 +52,7 @@ export function AppSidebar({ profile }: { profile: Profile }) {
                       <SidebarMenuButton
                         render={<Link href={item.href} />}
                         isActive={isActive}
+                        aria-current={isActive ? "page" : undefined}
                         tooltip={item.title}
                       >
                         <Icon />

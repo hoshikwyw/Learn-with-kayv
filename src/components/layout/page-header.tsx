@@ -20,14 +20,14 @@ export function PageHeader({
   description,
   action,
   children,
-  as: Heading = "h2",
+  as: Heading = "h1",
   className,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
   children?: React.ReactNode;
-  /** `h1` for standalone pages, `h2` inside the dashboard shell (default). */
+  /** The page's main heading, so `h1` unless it sits under another one. */
   as?: "h1" | "h2";
   className?: string;
 }) {

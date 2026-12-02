@@ -57,7 +57,7 @@ export default async function TeacherOverviewPage() {
       </div>
 
       <section className="space-y-4">
-        <h3 className="text-lg font-semibold tracking-tight">My {courses.toLowerCase()}</h3>
+        <h2 className="text-lg font-semibold tracking-tight">My {courses.toLowerCase()}</h2>
 
         {items.length === 0 ? (
           <Card>

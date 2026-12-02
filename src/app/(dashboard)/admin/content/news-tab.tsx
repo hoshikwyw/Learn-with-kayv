@@ -31,9 +31,9 @@ export function NewsTab({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-semibold">
+            <h2 className="text-lg font-semibold">
               Featured on landing ({featured.length}/5)
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               These appear in the News section, in this order.
             </p>
@@ -68,20 +68,20 @@ export function NewsTab({
                   <form action={moveFeaturedNewsAction}>
                     <input type="hidden" name="id" value={n.id} />
                     <input type="hidden" name="direction" value="up" />
-                    <Button type="submit" size="icon-sm" variant="ghost" disabled={idx === 0}>
+                    <Button type="submit" size="icon-sm" aria-label={`Move ${n.title} up`} variant="ghost" disabled={idx === 0}>
                       <ArrowUp className="size-4" />
                     </Button>
                   </form>
                   <form action={moveFeaturedNewsAction}>
                     <input type="hidden" name="id" value={n.id} />
                     <input type="hidden" name="direction" value="down" />
-                    <Button type="submit" size="icon-sm" variant="ghost" disabled={idx === featured.length - 1}>
+                    <Button type="submit" size="icon-sm" aria-label={`Move ${n.title} down`} variant="ghost" disabled={idx === featured.length - 1}>
                       <ArrowDown className="size-4" />
                     </Button>
                   </form>
                   <form action={removeFeaturedNewsAction}>
                     <input type="hidden" name="id" value={n.id} />
-                    <Button type="submit" size="icon-sm" variant="ghost">
+                    <Button type="submit" size="icon-sm" aria-label={`Remove ${n.title}`} variant="ghost">
                       <X className="size-4" />
                     </Button>
                   </form>
@@ -94,7 +94,7 @@ export function NewsTab({
 
       <section className="space-y-3">
         <div>
-          <h3 className="text-lg font-semibold">Available news</h3>
+          <h2 className="text-lg font-semibold">Available news</h2>
           <p className="text-sm text-muted-foreground">
             Click + to feature on the landing page.
           </p>

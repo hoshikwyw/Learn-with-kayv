@@ -28,9 +28,9 @@ export default async function DashboardLayout({
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 h-4 self-center!" />
-          <h1 className="text-sm font-medium text-muted-foreground">
+          <p className="truncate text-sm font-medium text-muted-foreground">
             {displayName(profile)}
-          </h1>
+          </p>
           <div className="ml-auto">
             <ThemeToggle />
           </div>

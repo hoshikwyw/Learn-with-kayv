@@ -287,7 +287,7 @@ export default async function LandingPage() {
                   key={t.id}
                   className="w-full border-border/60 text-center sm:w-[calc(50%-0.625rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]"
                 >
-                  <CardContent className="flex flex-col items-center gap-3 pt-6">
+                  <CardContent className="flex flex-col items-center gap-3">
                     <Avatar className="size-20 ring-4 ring-primary/10">
                       {t.avatar_url && (
                         <AvatarImage src={t.avatar_url} alt={t.full_name} />
@@ -365,7 +365,7 @@ export default async function LandingPage() {
             <h2 className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
               Ready to start learning?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-pretty text-primary-foreground/80">
+            <p className="mx-auto mt-3 max-w-xl text-pretty">
               Sign in with your Google account — students are set up
               automatically on their first visit.
             </p>

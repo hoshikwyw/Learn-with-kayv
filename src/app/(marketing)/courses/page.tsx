@@ -59,7 +59,13 @@ export default async function PublicCoursesPage() {
               className="group flex flex-col overflow-hidden border-border/60 pt-0 transition-shadow hover:shadow-md"
             >
               {/* Image */}
-              <Link href={`/courses/${c.id}`} className="block shrink-0">
+              {/* Same link as the title below, so keep it out of the tab order. */}
+              <Link
+                href={`/courses/${c.id}`}
+                className="block shrink-0"
+                tabIndex={-1}
+                aria-hidden
+              >
                 <CourseCover
                   src={c.image_url}
                   alt={c.title}
@@ -96,7 +102,8 @@ export default async function PublicCoursesPage() {
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <Link
                     href={`/courses/${c.id}`}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="flex items-center gap-1 py-2 text-xs text-muted-foreground hover:text-foreground"
+                    aria-label={`View details: ${c.title}`}
                   >
                     View details
                     <ChevronRight className="size-3" />

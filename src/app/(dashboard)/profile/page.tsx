@@ -20,7 +20,6 @@ export default async function ProfilePage() {
   return (
     <div className="max-w-2xl space-y-6">
       <PageHeader
-        as="h1"
         title="Profile"
         description="Update your name. Email and role come from your account and can't be changed here."
       />

@@ -159,6 +159,7 @@ export function NewsRow({ item }: { item: NewsItem }) {
           </Button>
           <Button
             size="icon-sm"
+            aria-label={`Delete ${item.title}`}
             variant="ghost"
             disabled={isDeleting}
             onClick={handleDelete}

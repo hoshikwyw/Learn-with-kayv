@@ -150,7 +150,7 @@
   --secondary: oklch(0.97 var(--neutral-c) var(--brand-h));
   --secondary-foreground: oklch(0.205 var(--neutral-c) var(--brand-h));
   --muted: oklch(0.97 var(--neutral-c) var(--brand-h));
-  --muted-foreground: oklch(0.556 var(--neutral-c) var(--brand-h));
+  --muted-foreground: oklch(0.52 var(--neutral-c) var(--brand-h));
   --accent: oklch(0.97 var(--neutral-c) var(--brand-h));
   --accent-foreground: oklch(0.205 var(--neutral-c) var(--brand-h));
 
@@ -159,11 +159,11 @@
   --ring: var(--primary);
 
   /* Semantic — deliberately independent of the brand hue */
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.52 0.21 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.52 0.14 150);
   --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.55 0.14 75);
+  --warning: oklch(0.52 0.13 75);
   --warning-foreground: oklch(0.985 0 0);
 
   /* Categorical chart ramp: the brand hue, then rotations around the wheel
@@ -248,7 +248,26 @@
   html {
     @apply font-sans;
   }
+  /* Keyboard focus for plain links and anything without its own ring.
+     Components that draw a ring use `outline-none`, which wins over this. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
   h1, h2, h3, h4 {
     letter-spacing: -0.02em;
+  }
+}
+
+/* Respect "reduce motion": state changes still happen, just without movement.
+   Loading spinners keep turning; a frozen one looks like a hang. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

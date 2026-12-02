@@ -62,14 +62,14 @@ export function BrandPanel() {
               </span>
               <div>
                 <p className="font-semibold">{title}</p>
-                <p className="text-sm opacity-85">{body}</p>
+                <p className="text-sm">{body}</p>
               </div>
             </li>
           ))}
         </ul>
       </div>
 
-      <p className="text-sm opacity-85">{siteConfig.tagline}</p>
+      <p className="text-sm">{siteConfig.tagline}</p>
     </aside>
   );
 }

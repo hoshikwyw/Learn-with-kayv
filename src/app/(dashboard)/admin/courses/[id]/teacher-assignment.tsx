@@ -139,6 +139,7 @@ function TeacherRow({
       <Button
         type="button"
         size="icon-sm"
+        aria-label={`Remove ${displayName(teacher)}`}
         variant="ghost"
         disabled={pending}
         onClick={handleUnassign}
@@ -197,7 +198,7 @@ function AssignForm({
       <input type="hidden" name="course_id" value={courseId} />
 
       <Select name="teacher_id" items={teacherItems} required>
-        <SelectTrigger>
+        <SelectTrigger aria-label="Teacher">
           <SelectValue placeholder="Select a teacher..." />
         </SelectTrigger>
         <SelectContent>
@@ -218,7 +219,7 @@ function AssignForm({
         items={{ main: "Main", assistant: "Assistant" }}
         required
       >
-        <SelectTrigger>
+        <SelectTrigger aria-label="Teacher role">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

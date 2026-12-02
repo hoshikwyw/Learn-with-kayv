@@ -103,7 +103,7 @@ export default async function PublicCourseDetailPage({
       {/* Back */}
       <Link
         href="/courses"
-        className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-6 inline-flex items-center gap-1.5 py-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
         All courses
@@ -179,7 +179,7 @@ export default async function PublicCourseDetailPage({
         {/* Right column — enrollment card */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <Card className="border-border/60">
-            <CardContent className="flex flex-col gap-5 pt-6">
+            <CardContent className="flex flex-col gap-5">
               {/* Enroll / Register */}
               <div className="flex flex-col gap-2">
                 <EnrollButton

@@ -151,7 +151,9 @@ export default async function CourseDetailPage({
           <CardHeader className="flex flex-row items-start gap-3">
             <PlayCircle className="size-5 text-muted-foreground" />
             <div>
-              <CardTitle>Lessons</CardTitle>
+              <CardTitle>
+                <h2>Lessons</h2>
+              </CardTitle>
               <CardDescription>
                 Text + optional YouTube video. Use the up/down arrows to reorder.
               </CardDescription>

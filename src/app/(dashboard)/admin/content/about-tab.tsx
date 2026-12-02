@@ -98,7 +98,7 @@ function AboutItemRow({
 
   return (
     <Card>
-      <CardContent className="pt-6">
+      <CardContent>
         {editing ? (
           <form action={formAction} className="grid gap-3 sm:grid-cols-[140px_1fr_2fr_auto]">
             <input type="hidden" name="id" value={item.id} />
@@ -120,26 +120,26 @@ function AboutItemRow({
             </div>
           </form>
         ) : (
-          <div className="flex items-start gap-4">
+          <div className="flex flex-wrap items-start gap-4 sm:flex-nowrap">
             <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs">
               {item.icon}
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-52">
               <p className="font-medium">{item.title}</p>
               <p className="text-sm text-muted-foreground">{item.body}</p>
             </div>
-            <div className="flex shrink-0 gap-1">
+            <div className="ml-auto flex shrink-0 gap-1">
               <form action={moveAboutItemAction}>
                 <input type="hidden" name="id" value={item.id} />
                 <input type="hidden" name="direction" value="up" />
-                <Button type="submit" size="icon-sm" variant="ghost" disabled={isFirst}>
+                <Button type="submit" size="icon-sm" aria-label={`Move ${item.title} up`} variant="ghost" disabled={isFirst}>
                   <ArrowUp className="size-4" />
                 </Button>
               </form>
               <form action={moveAboutItemAction}>
                 <input type="hidden" name="id" value={item.id} />
                 <input type="hidden" name="direction" value="down" />
-                <Button type="submit" size="icon-sm" variant="ghost" disabled={isLast}>
+                <Button type="submit" size="icon-sm" aria-label={`Move ${item.title} down`} variant="ghost" disabled={isLast}>
                   <ArrowDown className="size-4" />
                 </Button>
               </form>
@@ -148,7 +148,7 @@ function AboutItemRow({
               </Button>
               <form action={deleteAboutItemAction}>
                 <input type="hidden" name="id" value={item.id} />
-                <Button type="submit" size="icon-sm" variant="ghost">
+                <Button type="submit" size="icon-sm" aria-label={`Delete ${item.title}`} variant="ghost">
                   <Trash2 className="size-4" />
                 </Button>
               </form>

@@ -46,12 +46,12 @@ export function SiteFooter() {
 
         <div>
           <h2 className="mb-4 text-sm font-semibold">Explore</h2>
-          <ul className="space-y-2.5 text-sm">
+          <ul className="space-y-1 text-sm">
             {marketingNav.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-block py-1.5 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {link.label}
                 </Link>
@@ -60,7 +60,7 @@ export function SiteFooter() {
             <li>
               <Link
                 href="/login"
-                className="text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-block py-1.5 text-muted-foreground transition-colors hover:text-foreground"
               >
                 Sign in
               </Link>
@@ -70,12 +70,12 @@ export function SiteFooter() {
 
         <div>
           <h2 className="mb-4 text-sm font-semibold">Contact</h2>
-          <ul className="space-y-3 text-sm text-muted-foreground">
+          <ul className="space-y-1 text-sm text-muted-foreground">
             {contact.email && (
               <li>
                 <a
                   href={`mailto:${contact.email}`}
-                  className="flex items-start gap-2.5 transition-colors hover:text-foreground"
+                  className="flex items-start gap-2.5 py-1.5 transition-colors hover:text-foreground"
                 >
                   <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span className="break-all">{contact.email}</span>
@@ -86,7 +86,7 @@ export function SiteFooter() {
               <li>
                 <a
                   href={`tel:${contact.phone.replace(/\s+/g, "")}`}
-                  className="flex items-start gap-2.5 transition-colors hover:text-foreground"
+                  className="flex items-start gap-2.5 py-1.5 transition-colors hover:text-foreground"
                 >
                   <Phone className="mt-0.5 size-4 shrink-0" aria-hidden />
                   {contact.phone}
@@ -94,7 +94,7 @@ export function SiteFooter() {
               </li>
             )}
             {contact.address && (
-              <li className="flex items-start gap-2.5">
+              <li className="flex items-start gap-2.5 py-1.5">
                 <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>{contact.address}</span>
               </li>

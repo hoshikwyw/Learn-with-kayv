@@ -127,6 +127,7 @@ export function UsersPageClient({
             <button
               key={t.key}
               type="button"
+              aria-current={active === t.key ? "true" : undefined}
               onClick={() => setActive(t.key)}
               className={cn(
                 "flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition",

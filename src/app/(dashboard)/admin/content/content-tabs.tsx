@@ -51,6 +51,7 @@ export function ContentTabs({
             <button
               key={t.key}
               type="button"
+              aria-current={active === t.key ? "true" : undefined}
               onClick={() => setActive(t.key)}
               className={cn(
                 "whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition",

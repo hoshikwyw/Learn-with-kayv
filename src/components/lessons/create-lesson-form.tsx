@@ -29,7 +29,7 @@ export function CreateLessonForm({
 
   return (
     <Card>
-      <CardContent className="pt-6">
+      <CardContent>
         <form action={formAction} className="space-y-3">
           <input type="hidden" name="course_id" value={courseId} />
           <div className="space-y-1.5">
