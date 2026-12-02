@@ -69,9 +69,16 @@ export function CardGridSkeleton({
 }
 
 /** Stat tiles — a label, an icon, and a big number. */
-export function StatGridSkeleton({ count = 3 }: { count?: number }) {
+export function StatGridSkeleton({
+  count = 3,
+  className = "grid gap-4 md:grid-cols-3",
+}: {
+  count?: number;
+  /** The grid classes — pass the same ones the real page uses. */
+  className?: string;
+}) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className={className}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="space-y-3 rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between">

@@ -17,8 +17,10 @@ import { requireRole } from "@/lib/auth/guards";
 function revalidateEnrollmentViews(courseId: string) {
   revalidatePath("/courses");
   revalidatePath(`/courses/${courseId}`);
+  revalidatePath("/student");
   revalidatePath("/student/courses");
   // A new request shows up in the admin approval queue straight away.
+  revalidatePath("/admin");
   revalidatePath("/admin/enrollments");
 }
 

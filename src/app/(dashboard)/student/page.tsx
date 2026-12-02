@@ -1,57 +1,134 @@
-import { GraduationCap, Calendar, BookOpen } from "lucide-react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BookOpen, Clock, GraduationCap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SectionCard } from "@/components/dashboard/section-card";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
+import { siteConfig } from "@/config/site";
+import { getStudentCourses, getStudentGradeSummary } from "@/db/queries/dashboard";
+import { requireUser } from "@/lib/auth/guards";
+import { formatDate, greeting, plural } from "@/lib/format";
 
 export const metadata = { title: "Student dashboard" };
 
-export default function StudentOverviewPage() {
+const LATEST_GRADES = 5;
+const courses = siteConfig.terminology.courses.toLowerCase();
+
+export default async function StudentOverviewPage() {
+  const { user, profile } = await requireUser();
+
+  const [myCourses, gradeSummary] = await Promise.all([
+    getStudentCourses(user.id),
+    getStudentGradeSummary(user.id, LATEST_GRADES),
+  ]);
+  const approved = myCourses.filter((c) => c.status === "approved").length;
+  const pending = myCourses.length - approved;
+
   return (
     <>
-      <PageHeader title="Welcome back" description="Your school, at a glance." />
+      <PageHeader title={greeting(profile)} description="Your school, at a glance." />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link href="/student/courses" className="group">
-          <Card className="h-full transition-colors group-hover:bg-muted/40">
-            <CardHeader className="flex flex-row items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <BookOpen className="size-5" />
-              </div>
-              <CardTitle>Courses</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Browse all courses and manage your enrollments.
-            </CardContent>
-          </Card>
-        </Link>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label={`My ${courses}`}
+          value={approved}
+          icon={BookOpen}
+          href="/student/courses"
+        />
+        <StatCard
+          label="Pending requests"
+          value={pending}
+          hint={pending > 0 ? "Waiting for an admin" : undefined}
+          icon={Clock}
+          href="/student/courses"
+          tone={pending > 0 ? "warning" : "default"}
+        />
+        <StatCard
+          label="Average grade"
+          value={
+            gradeSummary.average === null
+              ? "—"
+              : Math.round(gradeSummary.average * 10) / 10
+          }
+          hint={
+            gradeSummary.count > 0
+              ? `From ${plural(gradeSummary.count, "grade", "grades")}, out of 100`
+              : "No grades yet"
+          }
+          icon={GraduationCap}
+          href="/student/grades"
+        />
+      </div>
 
-        <Link href="/student/grades" className="group">
-          <Card className="h-full transition-colors group-hover:bg-muted/40">
-            <CardHeader className="flex flex-row items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <GraduationCap className="size-5" />
-              </div>
-              <CardTitle>My Grades</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Review your latest scores across all your courses.
-            </CardContent>
-          </Card>
-        </Link>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <SectionCard
+          title={`My ${courses}`}
+          href="/student/courses"
+          linkLabel={`Browse ${courses}`}
+        >
+          {myCourses.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title={`You haven't joined any ${courses} yet.`}
+              className="py-12"
+              action={
+                <Button size="lg" render={<Link href="/student/courses" />}>
+                  Find {courses}
+                </Button>
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {myCourses.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/courses/${c.id}`}
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{c.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {c.teacherName ? `${c.code} · ${c.teacherName}` : c.code}
+                      </p>
+                    </div>
+                    <Badge variant={c.status === "approved" ? "success" : "warning"}>
+                      {c.status === "approved" ? "Enrolled" : "Pending"}
+                    </Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
 
-        <Link href="/student/timetable" className="group">
-          <Card className="h-full transition-colors group-hover:bg-muted/40">
-            <CardHeader className="flex flex-row items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Calendar className="size-5" />
-              </div>
-              <CardTitle>Timetable</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              See your class schedule for the week.
-            </CardContent>
-          </Card>
-        </Link>
+        <SectionCard title="Latest grades" href="/student/grades" linkLabel="All grades">
+          {gradeSummary.latest.length === 0 ? (
+            <EmptyState
+              icon={GraduationCap}
+              title="Your grades will appear here once a teacher records them."
+              className="py-12"
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {gradeSummary.latest.map((g) => (
+                <li
+                  key={g.id}
+                  className="flex items-center justify-between gap-4 px-5 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{g.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {g.code} · {formatDate(g.created_at)}
+                    </p>
+                  </div>
+                  <span className="text-lg font-semibold tabular-nums">{g.score}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
       </div>
     </>
   );

@@ -60,7 +60,6 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Teaching",
       items: [
-        { title: `My ${COURSES}`, href: "/teacher", icon: BookOpen },
         { title: "Grades", href: "/teacher/grades", icon: ClipboardList },
       ],
     },

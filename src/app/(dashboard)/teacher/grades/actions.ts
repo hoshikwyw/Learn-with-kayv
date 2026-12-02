@@ -62,6 +62,8 @@ export async function addGradeAction(
     score,
   });
 
+  revalidatePath("/teacher");
+  revalidatePath("/student");
   revalidatePath("/teacher/grades");
   revalidatePath("/student/grades");
   return {

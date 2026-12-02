@@ -1,5 +1,5 @@
 import {
-  CalendarDays,
+  BookOpen,
   ChartNoAxesColumn,
   Users,
   type LucideIcon,
@@ -7,13 +7,13 @@ import {
 import { Brand, BrandIcon } from "@/components/brand/brand";
 import { siteConfig } from "@/config/site";
 
-const { courses, lessons } = siteConfig.terminology;
+const { course, courses, lessons } = siteConfig.terminology;
 
 const HIGHLIGHTS: { icon: LucideIcon; title: string; body: string }[] = [
   {
-    icon: CalendarDays,
-    title: "Your timetable",
-    body: `See when your classes and ${lessons.toLowerCase()} take place.`,
+    icon: BookOpen,
+    title: `Your ${lessons.toLowerCase()}`,
+    body: `See what each ${course.toLowerCase()} covers before you start.`,
   },
   {
     icon: ChartNoAxesColumn,

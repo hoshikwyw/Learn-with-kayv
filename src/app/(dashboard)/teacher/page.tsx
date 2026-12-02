@@ -1,101 +1,114 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ClipboardList, FileText, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { courses, courseTeachers } from "@/db/schema";
-import { getCurrentUserAndProfile } from "@/lib/auth/session";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CourseCover } from "@/components/courses/course-cover";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { siteConfig } from "@/config/site";
-import { CourseCover } from "@/components/courses/course-cover";
+import { getTeacherCourses, getTeacherTotals } from "@/db/queries/dashboard";
+import { requireUser } from "@/lib/auth/guards";
+import { greeting, plural } from "@/lib/format";
 
 export const metadata = { title: "Teacher dashboard" };
 
-type AssignmentRow = {
-  role: "main" | "assistant";
-  courses: {
-    id: string;
-    code: string;
-    title: string;
-    description: string | null;
-    image_url: string | null;
-  };
-};
+const { course, courses, lesson, lessons } = siteConfig.terminology;
 
 export default async function TeacherOverviewPage() {
-  const { user } = await getCurrentUserAndProfile();
-  if (!user) redirect("/login");
+  const { user, profile } = await requireUser();
 
-  const items: AssignmentRow[] = await db
-    .select({
-      role: courseTeachers.role,
-      courses: {
-        id: courses.id,
-        code: courses.code,
-        title: courses.title,
-        description: courses.description,
-        image_url: courses.image_url,
-      },
-    })
-    .from(courseTeachers)
-    .innerJoin(courses, eq(courses.id, courseTeachers.course_id))
-    .where(eq(courseTeachers.teacher_id, user.id))
-    .orderBy(asc(courseTeachers.role), asc(courses.title));
+  const [items, totals] = await Promise.all([
+    getTeacherCourses(user.id),
+    getTeacherTotals(user.id),
+  ]);
 
   return (
     <>
       <PageHeader
-        title={`My ${siteConfig.terminology.courses}`}
-        description="Courses you are assigned to teach."
+        title={greeting(profile)}
+        description="Your classes, at a glance."
+        action={
+          items.length > 0 && (
+            <Button size="lg" render={<Link href="/teacher/grades" />}>
+              <ClipboardList className="size-4" />
+              Add grade
+            </Button>
+          )
+        }
       />
 
-      {items.length === 0 ? (
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-2">
-            <BookOpen className="size-5 text-muted-foreground" />
-            <CardTitle className="text-base">No assigned courses yet</CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            An admin will assign you to courses. Once assigned they will appear
-            here.
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(({ role, courses: c }) => (
-            <Link
-              key={c.id}
-              href={`/teacher/courses/${c.id}`}
-              className="group block focus-visible:outline-none"
-            >
-              <Card className="h-full overflow-hidden pt-0 transition group-hover:border-foreground/30 group-hover:shadow-md">
-                <CourseCover src={c.image_url} alt={c.title} />
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="secondary">{c.code}</Badge>
-                    <Badge variant={role === "main" ? "default" : "secondary"}>
-                      {role}
-                    </Badge>
-                  </div>
-                  <CardTitle className="text-base font-semibold leading-snug">
-                    {c.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  {c.description?.trim() || "No description yet."}
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label={`My ${courses.toLowerCase()}`} value={items.length} icon={BookOpen} />
+        <StatCard label="Students" value={totals.students} icon={Users} />
+        <StatCard
+          label="Grades recorded"
+          value={totals.grades}
+          icon={ClipboardList}
+          href="/teacher/grades"
+        />
+      </div>
+
+      <section className="space-y-4">
+        <h3 className="text-lg font-semibold tracking-tight">My {courses.toLowerCase()}</h3>
+
+        {items.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={BookOpen}
+              title={`No ${courses.toLowerCase()} yet`}
+              description={`They appear here once an admin assigns you to a ${course.toLowerCase()}.`}
+            />
+          </Card>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {items.map((c) => (
+              <Link
+                key={c.id}
+                href={`/teacher/courses/${c.id}`}
+                className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Card className="h-full pt-0 transition-shadow group-hover:shadow-md">
+                  <CourseCover src={c.image_url} alt="" zoomOnHover />
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="secondary">{c.code}</Badge>
+                      <Badge variant={c.role === "main" ? "default" : "outline"}>
+                        {c.role === "main" ? "Main teacher" : "Assistant"}
+                      </Badge>
+                    </div>
+                    <CardTitle className="mt-1 font-semibold group-hover:text-primary">
+                      {c.title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-1 text-muted-foreground">
+                    <p className="line-clamp-2">
+                      {c.description?.trim() || "No description yet."}
+                    </p>
+                  </CardContent>
+                  <CardFooter className="gap-5 py-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Users className="size-3.5" aria-hidden />
+                      {plural(c.students ?? 0, "student", "students")}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <FileText className="size-3.5" aria-hidden />
+                      {plural(c.lessons ?? 0, lesson.toLowerCase(), lessons.toLowerCase())}
+                    </span>
+                  </CardFooter>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </>
   );
 }

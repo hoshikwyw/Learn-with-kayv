@@ -22,6 +22,9 @@ async function setStatus(
         eq(studentEnrollments.course_id, courseId),
       ),
     );
+  revalidatePath("/admin");
+  revalidatePath("/teacher");
+  revalidatePath("/student");
   revalidatePath("/admin/enrollments");
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath(`/teacher/courses/${courseId}`);

@@ -59,3 +59,17 @@ export function formatDateTime(value: string | Date | null | undefined): string 
     minute: "2-digit",
   });
 }
+
+/**
+ * "Welcome back, Ada Lovelace". Uses the whole name: the first word is not a
+ * usable short form in every naming tradition (e.g. Burmese names).
+ */
+export function greeting(person: { full_name?: string | null }): string {
+  const name = person.full_name?.trim();
+  return name ? `Welcome back, ${name}` : "Welcome back";
+}
+
+/** "1 lesson", "3 lessons". */
+export function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
