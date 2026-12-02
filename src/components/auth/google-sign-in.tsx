@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { GoogleSubmitButton } from "@/components/auth/google-submit-button";
 import { signInWithGoogleAction } from "@/app/(auth)/actions";
 
 export function GoogleSignIn({
@@ -12,10 +12,7 @@ export function GoogleSignIn({
   return (
     <form action={signInWithGoogleAction}>
       {redirectTo && <input type="hidden" name="redirect" value={redirectTo} />}
-      <Button type="submit" variant="outline" className="w-full" size="lg">
-        <GoogleIcon />
-        {label}
-      </Button>
+      <GoogleSubmitButton icon={<GoogleIcon />} label={label} />
     </form>
   );
 }
