@@ -71,7 +71,7 @@ export default async function StudentOverviewPage() {
           href="/student/timetable"
           linkLabel="Full week"
         >
-          <TodayClasses classes={week} courseHref="/courses/" />
+          <TodayClasses classes={week} courseHref="/student/courses/" />
         </SectionCard>
       )}
 
@@ -97,7 +97,11 @@ export default async function StudentOverviewPage() {
               {myCourses.map((c) => (
                 <li key={c.id}>
                   <Link
-                    href={`/courses/${c.id}`}
+                    href={
+                      c.status === "approved"
+                        ? `/student/courses/${c.id}`
+                        : `/courses/${c.id}`
+                    }
                     className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <div className="min-w-0">

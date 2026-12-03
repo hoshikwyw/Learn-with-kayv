@@ -144,7 +144,7 @@ Ordered content items belonging to a course.
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | Auto-updated |
 
-**Access:** Signed-in users read. Admins write any; teachers write lessons for their assigned courses only (`authorizeCourseStaff()` — the course is read from the lesson row, never from the form).
+**Access:** Titles: signed-in users, on `/courses/[id]`. Text and video: students approved into the course (`getApprovedCourse()`), its teachers, and admins. Admins write any; teachers write lessons for their assigned courses only (`authorizeCourseStaff()` — the course is read from the lesson row, never from the form).
 
 ---
 
@@ -254,6 +254,8 @@ Blocked users: a `databaseHooks.session.create.before` hook refuses new sessions
 
 /student                   Student overview
 /student/courses           Browse & enroll in courses
+/student/courses/[id]      Course home: lessons, class times, teachers (approved students)
+/student/courses/[id]/lessons/[lessonId]  Read a lesson, watch its video
 /student/timetable         My class week (approved courses)
 /student/grades            View own grade transcript
 

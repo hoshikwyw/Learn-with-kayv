@@ -9,6 +9,7 @@ import {
   profiles,
   studentEnrollments,
 } from "@/db/schema";
+import { parseHttpUrl } from "@/components/lessons/youtube";
 import type { Lesson } from "@/components/lessons/lesson-row";
 import type { EnrolledStudent } from "@/components/dashboard/enrolled-students";
 import type { EnrollmentStatus } from "@/types/db";
@@ -117,4 +118,58 @@ export function getCourseTeachers(courseId: string) {
     .innerJoin(profiles, eq(profiles.id, courseTeachers.teacher_id))
     .where(eq(courseTeachers.course_id, courseId))
     .orderBy(asc(courseTeachers.role), asc(profiles.full_name));
+}
+
+/**
+ * A course, only if `studentId` is approved into it. This is the access check
+ * for lesson content: pending, declined and never-enrolled all return null.
+ */
+export async function getApprovedCourse(studentId: string, courseId: string) {
+  const [course] = await db
+    .select({
+      id: courses.id,
+      code: courses.code,
+      title: courses.title,
+      description: courses.description,
+    })
+    .from(studentEnrollments)
+    .innerJoin(courses, eq(courses.id, studentEnrollments.course_id))
+    .where(
+      and(
+        eq(studentEnrollments.student_id, studentId),
+        eq(studentEnrollments.course_id, courseId),
+        eq(studentEnrollments.status, "approved"),
+      ),
+    )
+    .limit(1);
+  return course ?? null;
+}
+
+/** A course's lesson titles in display order, without the content. */
+export async function getLessonOutline(courseId: string) {
+  const rows = await db
+    .select({
+      id: lessons.id,
+      title: lessons.title,
+      video_url: lessons.video_url,
+    })
+    .from(lessons)
+    .where(eq(lessons.course_id, courseId))
+    .orderBy(asc(lessons.display_order), asc(lessons.created_at));
+  return rows.map(({ video_url, ...l }) => ({ ...l, hasVideo: parseHttpUrl(video_url) !== null }));
+}
+
+/** One lesson, only if it belongs to `courseId`. */
+export async function getLesson(courseId: string, lessonId: string) {
+  const [lesson] = await db
+    .select({
+      id: lessons.id,
+      title: lessons.title,
+      body: lessons.body,
+      video_url: lessons.video_url,
+    })
+    .from(lessons)
+    .where(and(eq(lessons.id, lessonId), eq(lessons.course_id, courseId)))
+    .limit(1);
+  return lesson ?? null;
 }

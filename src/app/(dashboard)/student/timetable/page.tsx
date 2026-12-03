@@ -37,7 +37,7 @@ export default async function StudentTimetablePage() {
           />
         </Card>
       ) : (
-        <WeekTimetable classes={classes} courseHref="/courses/" showTeacher />
+        <WeekTimetable classes={classes} courseHref="/student/courses/" showTeacher />
       )}
     </>
   );

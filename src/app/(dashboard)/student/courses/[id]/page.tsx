@@ -1,0 +1,163 @@
+import { cache } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, ArrowRight, ChevronRight, FileText, PlayCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
+import { ClassTimeList } from "@/components/timetable/class-time-list";
+import { siteConfig } from "@/config/site";
+import {
+  getApprovedCourse,
+  getCourseTeachers,
+  getLessonOutline,
+} from "@/db/queries/courses";
+import { getCourseClassTimes } from "@/db/queries/timetable";
+import { requireUser } from "@/lib/auth/guards";
+import { isUuid } from "@/lib/ids";
+
+const { courses, lessons: LESSONS } = siteConfig.terminology;
+
+/** Deduped across generateMetadata and the page within one request. */
+const getCourse = cache(async (id: string) => {
+  const { user } = await requireUser();
+  return isUuid(id) ? getApprovedCourse(user.id, id) : null;
+});
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const course = await getCourse((await params).id);
+  return { title: course?.title ?? siteConfig.terminology.course };
+}
+
+export default async function StudentCoursePage({ params }: Props) {
+  const { id } = await params;
+  const course = await getCourse(id);
+  // Not approved (yet): the public page shows their status and how to enroll.
+  if (!course) redirect(isUuid(id) ? `/courses/${id}` : "/student/courses");
+
+  const [lessons, teachers, times] = await Promise.all([
+    getLessonOutline(id),
+    getCourseTeachers(id),
+    getCourseClassTimes(id),
+  ]);
+  const hasAside = teachers.length > 0 || times.length > 0;
+
+  return (
+    <>
+      <div>
+        <Button variant="ghost" size="sm" render={<Link href="/student/courses" />}>
+          <ArrowLeft className="size-4" />
+          All {courses.toLowerCase()}
+        </Button>
+      </div>
+
+      <PageHeader
+        title={course.title}
+        description={course.description}
+        action={
+          lessons.length > 0 && (
+            <Button
+              size="lg"
+              render={<Link href={`/student/courses/${id}/lessons/${lessons[0].id}`} />}
+            >
+              Start
+              <ArrowRight className="size-4" />
+            </Button>
+          )
+        }
+      >
+        <Badge variant="secondary">{course.code}</Badge>
+      </PageHeader>
+
+      <div className={hasAside ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" : undefined}>
+        <Card className="h-fit gap-0 pb-0">
+          <CardHeader className="border-b px-5">
+            <CardTitle className="font-semibold">
+              <h2>{LESSONS}</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {lessons.length === 0 ? (
+              <EmptyState
+                icon={FileText}
+                title={`Your teacher hasn't added any ${LESSONS.toLowerCase()} yet.`}
+                className="py-12"
+              />
+            ) : (
+              <ol className="divide-y divide-border">
+                {lessons.map((lesson, i) => (
+                  <li key={lesson.id}>
+                    <Link
+                      href={`/student/courses/${id}/lessons/${lesson.id}`}
+                      className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 break-words font-medium">
+                        {lesson.title}
+                      </span>
+                      {lesson.hasVideo && (
+                        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                          <PlayCircle className="size-4" aria-hidden />
+                          Video
+                        </span>
+                      )}
+                      <ChevronRight
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+
+        {hasAside && (
+          <div className="space-y-6">
+            {times.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="font-semibold">
+                    <h2>Class times</h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ClassTimeList times={times} showRooms />
+                </CardContent>
+              </Card>
+            )}
+            {teachers.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="font-semibold">
+                    <h2>Teachers</h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2">
+                    {teachers.map((t) => (
+                      <li key={t.teacher_id}>
+                        {/* Name only: staff email addresses stay private. */}
+                        <span className="block font-medium">{t.full_name ?? "—"}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {t.role === "main" ? "Main teacher" : "Assistant"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

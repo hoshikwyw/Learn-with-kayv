@@ -46,6 +46,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 
 ### Student dashboard (`/student`)
 - Browse courses and request enrollment
+- Read lessons and watch their videos in approved courses
 - See the week's classes for approved courses
 - View personal grades per course
 
@@ -165,6 +166,8 @@ there is exactly one row per person.
 | `/teacher/grades` | Teacher only | Add a grade + recent grades |
 | `/student` | Student only | Dashboard |
 | `/student/courses` | Student only | Browse + enroll |
+| `/student/courses/[id]` | Approved students | Lessons, class times, teachers |
+| `/student/courses/[id]/lessons/[lessonId]` | Approved students | Lesson text and video |
 | `/student/timetable` | Student only | Weekly class timetable |
 | `/student/grades` | Student only | Personal grades |
 

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, PlayCircle, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -19,9 +20,9 @@ import { getEnrollmentStatuses } from "@/db/queries/courses";
 import { getCourseClassTimes } from "@/db/queries/timetable";
 import { isUuid } from "@/lib/ids";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
+import { ClassTimeList } from "@/components/timetable/class-time-list";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import { initials } from "@/lib/format";
-import { formatTimeRange, weekdayLabel } from "@/lib/timetable";
 
 /** Deduped across generateMetadata and the page within one request. */
 const getCourse = cache(async (id: string) => {
@@ -185,6 +186,15 @@ export default async function PublicCourseDetailPage({
             <CardContent className="flex flex-col gap-5">
               {/* Enroll / Register */}
               <div className="flex flex-col gap-2">
+                {enrollmentStatus === "approved" && (
+                  <Button
+                    size="lg"
+                    render={<Link href={`/student/courses/${course.id}`} />}
+                  >
+                    <BookOpen className="size-4" />
+                    Open course
+                  </Button>
+                )}
                 <EnrollButton
                   courseId={course.id}
                   status={enrollmentStatus}
@@ -291,23 +301,7 @@ export default async function PublicCourseDetailPage({
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       Class times
                     </p>
-                    <ul className="space-y-2 text-sm">
-                      {classTimes.map((t) => (
-                        <li key={t.id}>
-                          <span className="flex justify-between gap-3">
-                            <span>{weekdayLabel(t.day_of_week)}</span>
-                            <span className="font-medium tabular-nums">
-                              {formatTimeRange(t)}
-                            </span>
-                          </span>
-                          {user && t.room && (
-                            <span className="block break-words text-xs text-muted-foreground">
-                              {t.room}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                    <ClassTimeList times={classTimes} showRooms={!!user} />
                   </div>
                 </>
               )}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import {
   getCourseCatalog,
@@ -45,7 +46,16 @@ export default async function StudentCoursesPage() {
                       <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                         {c.code}
                       </span>
-                      <span className="truncate font-medium">{c.title}</span>
+                      <Link
+                        href={
+                          enrollmentMap.get(c.id) === "approved"
+                            ? `/student/courses/${c.id}`
+                            : `/courses/${c.id}`
+                        }
+                        className="truncate font-medium hover:underline"
+                      >
+                        {c.title}
+                      </Link>
                     </div>
                     {c.teacherName && (
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
