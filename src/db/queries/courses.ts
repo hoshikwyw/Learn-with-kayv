@@ -1,11 +1,13 @@
 import "server-only";
 
 import { cache } from "react";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
   courses,
   courseTeachers,
+  grades,
   lessonCompletions,
   lessons,
   profiles,
@@ -221,6 +223,37 @@ export async function getLesson(courseId: string, lessonId: string) {
     .where(and(eq(lessons.id, lessonId), eq(lessons.course_id, courseId)))
     .limit(1);
   return lesson ?? null;
+}
+
+/** A course's newest grades, with who got and who entered each. */
+export async function getCourseGrades(courseId: string, limit: number) {
+  const student = alias(profiles, "student");
+  const teacher = alias(profiles, "teacher");
+  const inCourse = eq(grades.course_id, courseId);
+
+  const [list, total] = await Promise.all([
+    db
+      .select({
+        id: grades.id,
+        score: grades.score,
+        created_at: grades.created_at,
+        student: {
+          full_name: student.full_name,
+          email: student.email,
+          avatar_url: student.avatar_url,
+        },
+        // Null once the teacher's account is gone; the grade stays.
+        teacher: { full_name: teacher.full_name, email: teacher.email },
+      })
+      .from(grades)
+      .innerJoin(student, eq(student.id, grades.student_id))
+      .leftJoin(teacher, eq(teacher.id, grades.teacher_id))
+      .where(inCourse)
+      .orderBy(desc(grades.created_at))
+      .limit(limit),
+    db.$count(grades, inCourse),
+  ]);
+  return { list, total };
 }
 
 /** Every "marked as done" in a course, for its staff. */

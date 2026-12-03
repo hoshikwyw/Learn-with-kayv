@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GradeRow } from "@/components/dashboard/grade-row";
 import { Panel } from "@/components/dashboard/panel";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,6 +12,7 @@ import { courses, profiles } from "@/db/schema";
 import {
   getApprovedStudents,
   getCourseCompletions,
+  getCourseGrades,
   getCourseLessons,
   getCourseTeachers,
   getCourseTitle,
@@ -23,7 +26,7 @@ import { CourseImageUpload } from "./course-image-upload";
 import { DescriptionEdit } from "./description-edit";
 import { TeacherAssignment } from "./teacher-assignment";
 import { EnrolledStudents } from "@/components/dashboard/enrolled-students";
-import { formatDate } from "@/lib/format";
+import { displayName, formatDate, initials } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
 
 export async function generateMetadata({
@@ -34,16 +37,23 @@ export async function generateMetadata({
   return { title: (await getCourseTitle((await params).id)) ?? "Course" };
 }
 
+const RECENT_GRADES = 10;
+/** Keeps "show all" from building an endless page. */
+const MAX_GRADES = 1000;
+
 export default async function CourseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ grades?: string }>;
 }) {
   await requireAdmin();
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  const allGrades = (await searchParams).grades === "all";
 
-  const [[course], assigned, allTeachers, lessonList, enrolled, times, completions] = await Promise.all([
+  const [[course], assigned, allTeachers, lessonList, enrolled, times, completions, grades] = await Promise.all([
     db
       .select({
         id: courses.id,
@@ -71,6 +81,7 @@ export default async function CourseDetailPage({
     getApprovedStudents(id),
     getCourseClassTimes(id),
     getCourseCompletions(id),
+    getCourseGrades(id, allGrades ? MAX_GRADES : RECENT_GRADES),
   ]);
 
   if (!course) notFound();
@@ -131,6 +142,61 @@ export default async function CourseDetailPage({
               lessons={lessonList}
               completions={completions}
             />
+          </Panel>
+
+          <Panel
+            title="Grades"
+            count={grades.total}
+            description="Teachers enter these. You can correct any of them."
+            flush
+          >
+            {grades.list.length === 0 ? (
+              <p className="px-5 py-8 text-muted-foreground">
+                No grades recorded yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {grades.list.map((g) => {
+                  const name = displayName(g.student);
+                  return (
+                    <GradeRow
+                      key={g.id}
+                      grade={{
+                        id: g.id,
+                        code: course.code,
+                        score: g.score,
+                        studentName: name,
+                      }}
+                      leading={
+                        <Avatar className="size-10">
+                          {g.student.avatar_url && (
+                            <AvatarImage src={g.student.avatar_url} alt="" />
+                          )}
+                          <AvatarFallback>{initials(name)}</AvatarFallback>
+                        </Avatar>
+                      }
+                      detail={`${formatDate(g.created_at)} · ${
+                        g.teacher
+                          ? `by ${displayName(g.teacher)}`
+                          : "teacher's account deleted"
+                      }`}
+                      canEdit
+                    />
+                  );
+                })}
+              </ul>
+            )}
+            {(allGrades || grades.total > grades.list.length) && (
+              <div className="border-t px-5 py-3">
+                <Link
+                  href={`/admin/courses/${course.id}${allGrades ? "" : "?grades=all"}`}
+                  scroll={false}
+                  className="inline-block rounded-md py-1.5 font-medium text-primary hover:underline"
+                >
+                  {allGrades ? "Show only recent grades" : `Show all ${grades.total}`}
+                </Link>
+              </div>
+            )}
           </Panel>
         </div>
 

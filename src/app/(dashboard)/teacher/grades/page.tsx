@@ -14,9 +14,10 @@ import { requireRole } from "@/lib/auth/guards";
 import { displayName, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CourseTile } from "@/components/courses/course-tile";
+import { GradeRow } from "@/components/dashboard/grade-row";
 import { Panel } from "@/components/dashboard/panel";
 import { GradeForm, type GradeFormCourse } from "./grade-form";
-import { GradeRow } from "./grade-row";
 
 export const metadata = { title: "Grades" };
 
@@ -134,12 +135,13 @@ export default async function TeacherGradesPage({
                     id: g.id,
                     code: g.code,
                     score: g.score,
-                    date: formatDate(g.created_at),
                     studentName: displayName({
                       full_name: g.studentName,
                       email: g.studentEmail,
                     }),
                   }}
+                  leading={<CourseTile code={g.code} />}
+                  detail={`${g.code} · ${formatDate(g.created_at)}`}
                   // The actions refuse a course they have been taken off.
                   canEdit={byCourse.has(g.course_id)}
                 />

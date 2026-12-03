@@ -33,7 +33,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 | `/admin/users` | Tabbed list of Admins / Teachers / Students. Add teacher or admin via modal. View user details, block / unblock accounts. |
 | `/admin/users/[id]` | Full user profile: avatar, role, status, join date, and every course assignment with position (main / assistant). |
 | `/admin/courses` | Course list showing teacher name. Create course via modal. |
-| `/admin/courses/[id]` | Edit title, description, cover image, assign teachers. |
+| `/admin/courses/[id]` | Description, cover photo, teachers, class times, lessons, students' progress, and every grade (correct or delete any). |
 | `/admin/enrollments` | Approve or decline student enrollment requests. |
 | `/admin/news` | News item list with thumbnail column. Add item (with optional image) via modal. Inline edit and delete. |
 | `/admin/content` | Marketing CMS — edit hero copy, about cards, and pick which courses / news / teachers appear on the landing page. |
@@ -166,7 +166,7 @@ there is exactly one row per person.
 | `/admin/users` | Admin only | Tabbed user management + block/unblock |
 | `/admin/users/[id]` | Admin only | User detail — profile info + course assignments |
 | `/admin/courses` | Admin only | Course list with teacher names |
-| `/admin/courses/[id]` | Admin only | Course detail — image, description, teacher assignment, lessons |
+| `/admin/courses/[id]` | Admin only | Course detail — image, description, teachers, class times, lessons, students, grades |
 | `/admin/enrollments` | Admin only | Enrollment approval queue |
 | `/admin/news` | Admin only | News management with image uploads |
 | `/admin/content` | Admin only | Marketing CMS |

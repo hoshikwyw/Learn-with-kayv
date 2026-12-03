@@ -10,24 +10,27 @@ import {
 } from "react";
 import toast from "react-hot-toast";
 import { Pencil, Trash2 } from "lucide-react";
-import { CourseTile } from "@/components/courses/course-tile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { deleteGradeAction, updateGradeAction } from "./actions";
+import { deleteGradeAction, updateGradeAction } from "@/lib/actions/grades";
 
 /** One recorded grade, with its score editable in place. */
 export function GradeRow({
   grade,
+  leading,
+  detail,
   canEdit,
 }: {
   grade: {
     id: string;
     code: string;
     score: number;
-    /** Already formatted. */
-    date: string;
     studentName: string;
   };
+  /** The picture in front: the course's tile, or the student's. */
+  leading: React.ReactNode;
+  /** Small line under the name. */
+  detail: string;
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -71,11 +74,11 @@ export function GradeRow({
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5 sm:flex-nowrap">
-      <CourseTile code={grade.code} />
+      {leading}
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{grade.studentName}</p>
         <p className="truncate text-xs text-muted-foreground">
-          {grade.code} · {grade.date}
+          {detail}
         </p>
       </div>
 
