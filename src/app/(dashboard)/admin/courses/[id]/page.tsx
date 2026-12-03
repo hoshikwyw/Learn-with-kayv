@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpen, FileText, Image as ImageIcon, PlayCircle, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, FileText, Image as ImageIcon, PlayCircle, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,9 +18,11 @@ import {
   getCourseLessons,
   getCourseTeachers,
 } from "@/db/queries/courses";
+import { getCourseClassTimes } from "@/db/queries/timetable";
 import { requireAdmin } from "@/lib/auth/guards";
 import { isUuid } from "@/lib/ids";
 import { LessonsSection } from "@/components/lessons/lessons-section";
+import { ClassTimes } from "./class-times";
 import { CourseImageUpload } from "./course-image-upload";
 import { DescriptionEdit } from "./description-edit";
 import { TeacherAssignment } from "./teacher-assignment";
@@ -37,7 +39,7 @@ export default async function CourseDetailPage({
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const [[course], assigned, allTeachers, lessonList, enrolled] = await Promise.all([
+  const [[course], assigned, allTeachers, lessonList, enrolled, times] = await Promise.all([
     db
       .select({
         id: courses.id,
@@ -63,6 +65,7 @@ export default async function CourseDetailPage({
       .orderBy(asc(profiles.full_name)),
     getCourseLessons(id),
     getApprovedStudents(id),
+    getCourseClassTimes(id),
   ]);
 
   if (!course) notFound();
@@ -144,6 +147,23 @@ export default async function CourseDetailPage({
               assigned={assigned}
               available={available}
             />
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-start gap-3">
+            <CalendarDays className="size-5 text-muted-foreground" />
+            <div>
+              <CardTitle>
+                <h2>Class times</h2>
+              </CardTitle>
+              <CardDescription>
+                When this course meets, every week.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ClassTimes courseId={course.id} times={times} />
           </CardContent>
         </Card>
 

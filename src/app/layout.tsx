@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { TransitionNudge } from "@/components/layout/transition-nudge";
 import { ToastFromSearchParams } from "@/components/toast/toast-from-search-params";
 import { siteConfig } from "@/config/site";
 import { fontVariables } from "@/config/fonts";
@@ -52,6 +53,7 @@ export default function RootLayout({
               style: { borderRadius: "10px", fontSize: "14px" },
             }}
           />
+          <TransitionNudge />
           <Suspense fallback={null}>
             <ToastFromSearchParams />
           </Suspense>

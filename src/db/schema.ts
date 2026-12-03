@@ -29,7 +29,9 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
+  time,
   timestamp,
   uniqueIndex,
   uuid,
@@ -192,6 +194,31 @@ export const lessons = pgTable(
     updated_at: updatedAt(),
   },
   (t) => [index("lessons_course_order_idx").on(t.course_id, t.display_order)],
+);
+
+/**
+ * When a course meets each week. Wall-clock times with no time zone: see
+ * `src/lib/timetable.ts`. (Not named "sessions": that is the auth table.)
+ */
+export const classTimes = pgTable(
+  "class_times",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    course_id: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    /** ISO weekday: 1 = Monday … 7 = Sunday. */
+    day_of_week: smallint("day_of_week").notNull(),
+    start_time: time("start_time").notNull(),
+    end_time: time("end_time").notNull(),
+    room: text("room"),
+    created_at: createdAt(),
+  },
+  (t) => [
+    index("class_times_course_idx").on(t.course_id),
+    check("class_times_day_range", sql`${t.day_of_week} between 1 and 7`),
+    check("class_times_order", sql`${t.end_time} > ${t.start_time}`),
+  ],
 );
 
 export const studentEnrollments = pgTable(

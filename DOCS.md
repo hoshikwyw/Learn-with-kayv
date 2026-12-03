@@ -114,6 +114,22 @@ Many-to-many between courses and teachers. One and only one `main` teacher per c
 
 ---
 
+#### `class_times`
+When a course meets each week. Plain wall-clock times with no time zone.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | UUID PK | |
+| `course_id` | UUID FK → courses | Cascade delete |
+| `day_of_week` | smallint | ISO weekday, 1 = Monday … 7 = Sunday |
+| `start_time`, `end_time` | time | `end_time` must be later |
+| `room` | text | Optional |
+| `created_at` | timestamptz | |
+
+**Access:** Admin write, on `/admin/courses/[id]`. Two times of the same course may not overlap (checked in `addClassTimeAction`). Sharing a teacher or room with another course is allowed, and reported to the admin.
+
+---
+
 #### `lessons`
 Ordered content items belonging to a course.
 
