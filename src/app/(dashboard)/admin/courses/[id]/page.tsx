@@ -164,6 +164,7 @@ export default async function CourseDetailPage({
                       grade={{
                         id: g.id,
                         code: course.code,
+                        label: g.label,
                         score: g.score,
                         studentName: name,
                       }}

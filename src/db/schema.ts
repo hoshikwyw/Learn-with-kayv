@@ -279,6 +279,8 @@ export const grades = pgTable(
     teacher_id: uuid("teacher_id").references(() => profiles.id, {
       onDelete: "set null",
     }),
+    // What it was for, e.g. "Midterm". Null on grades from before this existed.
+    label: text("label"),
     score: numeric("score", { precision: 5, scale: 2, mode: "number" }).notNull(),
     created_at: createdAt(),
   },

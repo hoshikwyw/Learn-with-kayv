@@ -235,6 +235,7 @@ export async function getCourseGrades(courseId: string, limit: number) {
     db
       .select({
         id: grades.id,
+        label: grades.label,
         score: grades.score,
         created_at: grades.created_at,
         student: {

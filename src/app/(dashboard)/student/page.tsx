@@ -150,7 +150,9 @@ export default async function StudentOverviewPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{g.title}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {g.code} · {formatDate(g.created_at)}
+                      {[g.label, g.code, formatDate(g.created_at)]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
                   </div>
                   <span className="text-lg font-semibold tabular-nums">{g.score}</span>

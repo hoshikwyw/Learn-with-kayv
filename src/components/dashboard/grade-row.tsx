@@ -12,9 +12,10 @@ import toast from "react-hot-toast";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GRADE_LABEL_MAX_LENGTH } from "@/lib/grade-input";
 import { deleteGradeAction, updateGradeAction } from "@/lib/actions/grades";
 
-/** One recorded grade, with its score editable in place. */
+/** One recorded grade, editable in place. */
 export function GradeRow({
   grade,
   leading,
@@ -24,12 +25,14 @@ export function GradeRow({
   grade: {
     id: string;
     code: string;
+    /** What it was for; null on older grades. */
+    label: string | null;
     score: number;
     studentName: string;
   };
   /** The picture in front: the course's tile, or the student's. */
   leading: React.ReactNode;
-  /** Small line under the name. */
+  /** Small line under the name, after what the grade was for. */
   detail: string;
   canEdit: boolean;
 }) {
@@ -61,8 +64,7 @@ export function GradeRow({
   }
 
   function handleDelete() {
-    const what = `${grade.score} for ${grade.studentName} in ${grade.code}`;
-    if (!confirm(`Delete ${what}? The student will no longer see it.`)) return;
+    if (!confirm(`Delete ${grade.score} for ${about}? The student will no longer see it.`)) return;
     startDelete(async () => {
       const result = await deleteGradeAction(grade.id);
       if (result?.error) toast.error(result.error);
@@ -70,14 +72,17 @@ export function GradeRow({
     });
   }
 
-  const about = `${grade.studentName}, ${grade.code}`;
+  const about = [grade.studentName, grade.label, grade.code].filter(Boolean).join(", ");
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5 sm:flex-nowrap">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5">
       {leading}
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{grade.studentName}</p>
         <p className="truncate text-xs text-muted-foreground">
+          {grade.label && (
+            <span className="font-medium text-foreground">{grade.label} · </span>
+          )}
           {detail}
         </p>
       </div>
@@ -87,12 +92,22 @@ export function GradeRow({
           // Not `action`: that empties the form afterwards, so a rejected score
           // would jump back to the old one.
           onSubmit={handleSubmit}
-          className="flex w-full items-center gap-2 sm:w-auto"
+          className="flex w-full flex-wrap items-center gap-2"
           onKeyDown={(e) => {
             if (e.key === "Escape") setEditing(false);
           }}
         >
           <input type="hidden" name="id" value={grade.id} />
+          <Input
+            name="label"
+            maxLength={GRADE_LABEL_MAX_LENGTH}
+            // Older grades may stay without a name.
+            required={grade.label !== null}
+            placeholder="What is it for?"
+            aria-label={`What the grade is for: ${about}`}
+            defaultValue={grade.label ?? ""}
+            className="w-full sm:w-auto sm:flex-1"
+          />
           <Input
             name="score"
             type="number"

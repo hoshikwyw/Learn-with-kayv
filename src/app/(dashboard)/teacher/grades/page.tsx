@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, desc, eq, and } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, max } from "drizzle-orm";
 import { ClipboardList } from "lucide-react";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
@@ -37,7 +37,7 @@ export default async function TeacherGradesPage({
 
   const mine = eq(grades.teacher_id, user.id);
 
-  const [rosterRows, entered, total] = await Promise.all([
+  const [rosterRows, entered, total, usedLabels] = await Promise.all([
     // My courses, each with its approved students (left join keeps empty ones).
     db
       .select({
@@ -66,6 +66,7 @@ export default async function TeacherGradesPage({
       .select({
         id: grades.id,
         course_id: grades.course_id,
+        label: grades.label,
         score: grades.score,
         created_at: grades.created_at,
         code: courses.code,
@@ -80,6 +81,14 @@ export default async function TeacherGradesPage({
       .limit(showAll ? ALL_LIMIT : RECENT_LIMIT),
 
     db.$count(grades, mine),
+
+    // Names I have used, to suggest again, last used first.
+    db
+      .select({ course_id: grades.course_id, label: grades.label })
+      .from(grades)
+      .where(and(mine, isNotNull(grades.label)))
+      .groupBy(grades.course_id, grades.label)
+      .orderBy(desc(max(grades.created_at))),
   ]);
 
   // Fold the flat join into course → students.
@@ -87,7 +96,7 @@ export default async function TeacherGradesPage({
   for (const r of rosterRows) {
     let c = byCourse.get(r.courseId);
     if (!c) {
-      c = { id: r.courseId, code: r.code, title: r.title, students: [] };
+      c = { id: r.courseId, code: r.code, title: r.title, students: [], labels: [] };
       byCourse.set(r.courseId, c);
     }
     if (r.studentId && r.studentEmail) {
@@ -97,6 +106,9 @@ export default async function TeacherGradesPage({
         email: r.studentEmail,
       });
     }
+  }
+  for (const { course_id, label } of usedLabels) {
+    if (label) byCourse.get(course_id)?.labels.push(label);
   }
   const myCourses = [...byCourse.values()];
 
@@ -134,6 +146,7 @@ export default async function TeacherGradesPage({
                   grade={{
                     id: g.id,
                     code: g.code,
+                    label: g.label,
                     score: g.score,
                     studentName: displayName({
                       full_name: g.studentName,

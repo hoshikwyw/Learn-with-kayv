@@ -49,6 +49,9 @@ and `npm run db:migrate`.
 | `0000_init.sql` | Every app table, enum, index and constraint |
 | `0001_seed_marketing.sql` | Default hero copy + three About cards |
 | `0002_auth.sql` | Better Auth `sessions`, `accounts`, `verifications` + `profiles.email_verified` |
+| `0003_class_times.sql` | `class_times`: each course's weekly times |
+| `0004_lesson_completions.sql` | `lesson_completions`: lessons a student marked as done |
+| `0005_grade_labels.sql` | `grades.label`: what a grade is for |
 
 ### No row-level security
 

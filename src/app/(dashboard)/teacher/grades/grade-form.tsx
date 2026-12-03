@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { GRADE_LABEL_MAX_LENGTH } from "@/lib/grade-input";
 import { addGradeAction } from "./actions";
 
 export type GradeFormCourse = {
@@ -19,6 +26,8 @@ export type GradeFormCourse = {
   code: string;
   title: string;
   students: { id: string; name: string; email: string }[];
+  /** Names this teacher has given grades here, newest first. */
+  labels: string[];
 };
 
 export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
@@ -35,8 +44,8 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
     seenRef.current = state;
     if (state.success) {
       toast.success(state.success);
-      // Keep the course (teachers usually grade a whole class in a row);
-      // clear the student and the score for the next entry.
+      // Keep the course and the name (teachers usually grade a whole class in
+      // a row); clear the student and the score for the next entry.
       setStudentId(null);
       setScoreKey((k) => k + 1);
     } else if (state.error) {
@@ -52,8 +61,15 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
   );
   const studentItems = Object.fromEntries(students.map((s) => [s.id, s.name]));
 
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    // Not the form's `action`: that empties the fields after every submit.
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => formAction(fd));
+  }
+
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="grade-course">Course</Label>
         <Select
@@ -77,6 +93,22 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
             ))}
           </SelectContent>
         </Select>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="grade-label">What is it for?</Label>
+        <Input
+          id="grade-label"
+          name="label"
+          list="grade-labels"
+          autoComplete="off"
+          maxLength={GRADE_LABEL_MAX_LENGTH}
+          required
+          placeholder="e.g. Midterm exam"
+        />
+        <datalist id="grade-labels">
+          {course?.labels.map((l) => <option key={l} value={l} />)}
+        </datalist>
       </div>
 
       <div className="flex flex-col gap-2">

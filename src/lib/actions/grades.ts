@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { grades } from "@/db/schema";
 import { authorize, authorizeCourseStaff } from "@/lib/auth/guards";
 import { isUuid } from "@/lib/ids";
-import { parseScore } from "@/lib/score";
+import { parseGradeLabel, parseScore } from "@/lib/grade-input";
 import type { ActionState } from "@/lib/actions/state";
 
 /**
@@ -68,19 +68,23 @@ export async function updateGradeAction(
   const auth = await authorizeGradeChange(id);
   if (!auth.ok) return { error: auth.error };
 
+  const named = parseGradeLabel(formData.get("label"));
+  if ("error" in named) return named;
+
   const parsed = parseScore(formData.get("score"));
   if ("error" in parsed) return parsed;
 
   // Who entered it and when stay as they were: this is a correction.
   const updated = await db
     .update(grades)
-    .set({ score: parsed.score })
+    // Empty is fine here: older grades have no name, and may not need one.
+    .set({ score: parsed.score, label: named.label || null })
     .where(eq(grades.id, id))
     .returning({ id: grades.id });
   if (updated.length === 0) return { error: "That grade no longer exists." };
 
   revalidateGrades(auth.courseId);
-  return { success: `Changed to ${parsed.score}.` };
+  return { success: "Grade saved." };
 }
 
 export async function deleteGradeAction(id: string): Promise<ActionState> {

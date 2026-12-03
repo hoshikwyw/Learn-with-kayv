@@ -17,6 +17,7 @@ export default async function StudentGradesPage() {
   const grades = await db
     .select({
       id: gradesTable.id,
+      label: gradesTable.label,
       score: gradesTable.score,
       created_at: gradesTable.created_at,
       code: courses.code,
@@ -84,9 +85,14 @@ export default async function StudentGradesPage() {
                       key={g.id}
                       className="flex items-center justify-between gap-4 px-5 py-3"
                     >
-                      <span className="text-muted-foreground">
-                        {formatDate(g.created_at)}
-                      </span>
+                      <div className="min-w-0">
+                        {g.label && (
+                          <p className="break-words font-medium">{g.label}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(g.created_at)}
+                        </p>
+                      </div>
                       <span className="font-semibold tabular-nums">{g.score}</span>
                     </li>
                   ))}

@@ -36,6 +36,13 @@
       "when": 1796279437587,
       "tag": "0004_lesson_completions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796291566620,
+      "tag": "0005_grade_labels",
+      "breakpoints": true
     }
   ]
 }

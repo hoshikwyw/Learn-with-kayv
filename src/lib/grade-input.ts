@@ -16,3 +16,16 @@ export function parseScore(
   }
   return { score };
 }
+
+export const GRADE_LABEL_MAX_LENGTH = 60;
+
+/** Reads what a grade is for, as one line of text. "" when left empty. */
+export function parseGradeLabel(
+  value: FormDataEntryValue | null,
+): { label: string } | { error: string } {
+  const label = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (label.length > GRADE_LABEL_MAX_LENGTH) {
+    return { error: `Keep it to ${GRADE_LABEL_MAX_LENGTH} characters or fewer.` };
+  }
+  return { label };
+}

@@ -42,13 +42,13 @@ Every hosted service below has a free plan that needs **no credit card**.
 - View assigned courses and navigate into each one
 - See the week's classes across assigned courses
 - Add and reorder lessons for assigned courses, and see which ones each student has done
-- Add grades for students approved into their courses (pick course → student); change or delete the ones they entered
+- Add grades for students approved into their courses (pick course → what it is for → student); change or delete the ones they entered
 
 ### Student dashboard (`/student`)
 - Browse courses and request enrollment
 - Read lessons and watch their videos in approved courses, and mark them as done
 - See the week's classes for approved courses
-- View personal grades per course
+- View personal grades per course, each with what it was for
 
 ### Shared
 - Profile page — edit full name and upload avatar (updates landing page teacher card automatically)
@@ -150,6 +150,9 @@ not remove or rename something it still uses. Do that in a later deploy.
 | `0000_init.sql` | All app tables, enums, indexes and constraints |
 | `0001_seed_marketing.sql` | Default hero copy and three About cards |
 | `0002_auth.sql` | Better Auth tables (`sessions`, `accounts`, `verifications`) + `profiles.email_verified` |
+| `0003_class_times.sql` | `class_times`: each course's weekly times |
+| `0004_lesson_completions.sql` | `lesson_completions`: lessons a student marked as done |
+| `0005_grade_labels.sql` | `grades.label`: what a grade is for |
 
 `profiles` doubles as Better Auth's user table (see `src/lib/auth/auth.ts`), so
 there is exactly one row per person.

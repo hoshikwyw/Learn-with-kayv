@@ -7,7 +7,7 @@ import { courses, grades, profiles, studentEnrollments } from "@/db/schema";
 import { authorizeCourseStaff } from "@/lib/auth/guards";
 import { isUuid } from "@/lib/ids";
 import { displayName } from "@/lib/format";
-import { parseScore } from "@/lib/score";
+import { parseGradeLabel, parseScore } from "@/lib/grade-input";
 import type { ActionState } from "@/lib/actions/state";
 
 export async function addGradeAction(
@@ -23,6 +23,11 @@ export async function addGradeAction(
   // Admin, or a teacher assigned to this course (the old RLS insert rule).
   const auth = await authorizeCourseStaff(courseId);
   if (!auth.ok) return { error: auth.error };
+
+  const named = parseGradeLabel(formData.get("label"));
+  if ("error" in named) return named;
+  const { label } = named;
+  if (!label) return { error: "Say what the grade is for." };
 
   const parsed = parseScore(formData.get("score"));
   if ("error" in parsed) return parsed;
@@ -54,6 +59,7 @@ export async function addGradeAction(
     student_id: studentId,
     course_id: courseId,
     teacher_id: auth.user.id,
+    label,
     score,
   });
 
@@ -63,6 +69,6 @@ export async function addGradeAction(
   revalidatePath("/student/grades");
   revalidatePath(`/admin/courses/${courseId}`);
   return {
-    success: `Saved ${score} for ${displayName(enrolled)} in ${enrolled.code}.`,
+    success: `Saved ${score} for ${displayName(enrolled)}: ${label}, ${enrolled.code}.`,
   };
 }
