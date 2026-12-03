@@ -126,7 +126,7 @@ When a course meets each week. Plain wall-clock times with no time zone.
 | `room` | text | Optional |
 | `created_at` | timestamptz | |
 
-**Access:** Admin write, on `/admin/courses/[id]`. Two times of the same course may not overlap (checked in `addClassTimeAction`). Sharing a teacher or room with another course is allowed, and reported to the admin.
+**Access:** Public read of days and times on `/courses/[id]`; rooms only when signed in. Admin write, on `/admin/courses/[id]`. Two times of the same course may not overlap (checked in `addClassTimeAction`). Sharing a teacher or room with another course is allowed, and reported to the admin.
 
 ---
 

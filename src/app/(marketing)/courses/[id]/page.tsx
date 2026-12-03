@@ -16,10 +16,12 @@ import {
   profiles,
 } from "@/db/schema";
 import { getEnrollmentStatuses } from "@/db/queries/courses";
+import { getCourseClassTimes } from "@/db/queries/timetable";
 import { isUuid } from "@/lib/ids";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import { initials } from "@/lib/format";
+import { formatTimeRange, weekdayLabel } from "@/lib/timetable";
 
 /** Deduped across generateMetadata and the page within one request. */
 const getCourse = cache(async (id: string) => {
@@ -58,7 +60,7 @@ export default async function PublicCourseDetailPage({
 
   const isStudent = profile?.role === "student";
 
-  const [course, lessons, teacherRows, enrollmentStatus] = await Promise.all([
+  const [course, lessons, teacherRows, enrollmentStatus, classTimes] = await Promise.all([
     getCourse(id),
     // Lesson outline is for signed-in users only, as under the old RLS policy.
     user && isUuid(id)
@@ -91,6 +93,7 @@ export default async function PublicCourseDetailPage({
     isStudent && user
       ? getEnrollmentStatuses(user.id).then((m) => m.get(id) ?? null)
       : Promise.resolve(null),
+    isUuid(id) ? getCourseClassTimes(id) : Promise.resolve([]),
   ]);
 
   if (!course) notFound();
@@ -277,6 +280,36 @@ export default async function PublicCourseDetailPage({
                   <User className="size-4" />
                   No instructor assigned yet.
                 </div>
+              )}
+
+              {/* Class times. Public, but rooms are for signed-in users only:
+                  where students are and when isn't for everyone. */}
+              {classTimes.length > 0 && (
+                <>
+                  <Separator />
+                  <div className="flex flex-col gap-3">
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Class times
+                    </p>
+                    <ul className="space-y-2 text-sm">
+                      {classTimes.map((t) => (
+                        <li key={t.id}>
+                          <span className="flex justify-between gap-3">
+                            <span>{weekdayLabel(t.day_of_week)}</span>
+                            <span className="font-medium tabular-nums">
+                              {formatTimeRange(t)}
+                            </span>
+                          </span>
+                          {user && t.room && (
+                            <span className="block break-words text-xs text-muted-foreground">
+                              {t.room}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
               )}
 
               {/* Lesson count */}

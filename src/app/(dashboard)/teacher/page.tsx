@@ -11,10 +11,13 @@ import {
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CourseCover } from "@/components/courses/course-cover";
+import { SectionCard } from "@/components/dashboard/section-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
+import { TodayClasses } from "@/components/timetable/today-classes";
 import { siteConfig } from "@/config/site";
 import { getTeacherCourses, getTeacherTotals } from "@/db/queries/dashboard";
+import { getTeacherWeek } from "@/db/queries/timetable";
 import { requireUser } from "@/lib/auth/guards";
 import { greeting, plural } from "@/lib/format";
 
@@ -25,9 +28,10 @@ const { course, courses, lesson, lessons } = siteConfig.terminology;
 export default async function TeacherOverviewPage() {
   const { user, profile } = await requireUser();
 
-  const [items, totals] = await Promise.all([
+  const [items, totals, week] = await Promise.all([
     getTeacherCourses(user.id),
     getTeacherTotals(user.id),
+    getTeacherWeek(user.id),
   ]);
 
   return (
@@ -55,6 +59,16 @@ export default async function TeacherOverviewPage() {
           href="/teacher/grades"
         />
       </div>
+
+      {week.length > 0 && (
+        <SectionCard
+          title="Today's classes"
+          href="/teacher/timetable"
+          linkLabel="Full week"
+        >
+          <TodayClasses classes={week} courseHref="/teacher/courses/" />
+        </SectionCard>
+      )}
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold tracking-tight">My {courses.toLowerCase()}</h2>

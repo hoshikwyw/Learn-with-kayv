@@ -6,8 +6,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SectionCard } from "@/components/dashboard/section-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
+import { TodayClasses } from "@/components/timetable/today-classes";
 import { siteConfig } from "@/config/site";
 import { getStudentCourses, getStudentGradeSummary } from "@/db/queries/dashboard";
+import { getStudentWeek } from "@/db/queries/timetable";
 import { requireUser } from "@/lib/auth/guards";
 import { formatDate, greeting, plural } from "@/lib/format";
 
@@ -19,9 +21,10 @@ const courses = siteConfig.terminology.courses.toLowerCase();
 export default async function StudentOverviewPage() {
   const { user, profile } = await requireUser();
 
-  const [myCourses, gradeSummary] = await Promise.all([
+  const [myCourses, gradeSummary, week] = await Promise.all([
     getStudentCourses(user.id),
     getStudentGradeSummary(user.id, LATEST_GRADES),
+    getStudentWeek(user.id),
   ]);
   const approved = myCourses.filter((c) => c.status === "approved").length;
   const pending = myCourses.length - approved;
@@ -61,6 +64,16 @@ export default async function StudentOverviewPage() {
           href="/student/grades"
         />
       </div>
+
+      {week.length > 0 && (
+        <SectionCard
+          title="Today's classes"
+          href="/student/timetable"
+          linkLabel="Full week"
+        >
+          <TodayClasses classes={week} courseHref="/courses/" />
+        </SectionCard>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard
