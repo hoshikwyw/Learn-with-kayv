@@ -12,7 +12,7 @@ import {
   moveLessonAction,
   updateLessonAction,
 } from "./actions";
-import { getYouTubeEmbedUrl } from "./youtube";
+import { getYouTubeEmbedUrl, parseHttpUrl } from "./youtube";
 
 export type Lesson = {
   id: string;
@@ -183,11 +183,19 @@ export function LessonRow({
           </div>
         )}
 
-        {!embedUrl && lesson.video_url && (
-          <p className="text-xs text-destructive">
-            Video URL didn&apos;t parse as a YouTube link.
-          </p>
-        )}
+        {!embedUrl &&
+          lesson.video_url &&
+          (parseHttpUrl(lesson.video_url) ? (
+            <p className="text-xs text-muted-foreground">
+              Not a YouTube video link, so students get a button that opens it
+              in a new tab.
+            </p>
+          ) : (
+            <p className="text-xs text-destructive">
+              This video link isn&apos;t a web address, so students won&apos;t
+              see it.
+            </p>
+          ))}
       </CardContent>
     </Card>
   );

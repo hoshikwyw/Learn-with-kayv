@@ -41,7 +41,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 ### Teacher dashboard (`/teacher`)
 - View assigned courses and navigate into each one
 - See the week's classes across assigned courses
-- Add and reorder lessons for assigned courses
+- Add and reorder lessons for assigned courses, and see which ones each student has done
 - Add grades for students approved into their courses (pick course → student), and see recent entries
 
 ### Student dashboard (`/student`)

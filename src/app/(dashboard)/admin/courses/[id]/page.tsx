@@ -15,6 +15,7 @@ import { db } from "@/db";
 import { courses, profiles } from "@/db/schema";
 import {
   getApprovedStudents,
+  getCourseCompletions,
   getCourseLessons,
   getCourseTeachers,
 } from "@/db/queries/courses";
@@ -39,7 +40,7 @@ export default async function CourseDetailPage({
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const [[course], assigned, allTeachers, lessonList, enrolled, times] = await Promise.all([
+  const [[course], assigned, allTeachers, lessonList, enrolled, times, completions] = await Promise.all([
     db
       .select({
         id: courses.id,
@@ -66,6 +67,7 @@ export default async function CourseDetailPage({
     getCourseLessons(id),
     getApprovedStudents(id),
     getCourseClassTimes(id),
+    getCourseCompletions(id),
   ]);
 
   if (!course) notFound();
@@ -194,12 +196,16 @@ export default async function CourseDetailPage({
             <div>
               <CardTitle>Enrolled students</CardTitle>
               <CardDescription>
-                Students whose enrollment has been approved.
+                Approved students and the lessons they marked as done.
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
-            <EnrolledStudents students={enrolled} />
+            <EnrolledStudents
+              students={enrolled}
+              lessons={lessonList}
+              completions={completions}
+            />
           </CardContent>
         </Card>
       </div>

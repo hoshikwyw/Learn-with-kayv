@@ -125,7 +125,7 @@ A student marked a lesson as done. Undoing it deletes the row.
 
 **Constraints:** `PRIMARY KEY (student_id, lesson_id)`
 
-**Access:** A student reads and writes their own, for lessons of courses they are approved into (`setLessonDoneAction`). Rows outlive the enrollment.
+**Access:** A student reads and writes their own, for lessons of courses they are approved into (`setLessonDoneAction`). The course's teachers and admins read everyone's, on the course page. Rows outlive the enrollment.
 
 ---
 

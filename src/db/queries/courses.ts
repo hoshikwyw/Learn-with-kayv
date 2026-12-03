@@ -12,7 +12,10 @@ import {
 } from "@/db/schema";
 import { parseHttpUrl } from "@/components/lessons/youtube";
 import type { Lesson } from "@/components/lessons/lesson-row";
-import type { EnrolledStudent } from "@/components/dashboard/enrolled-students";
+import type {
+  EnrolledStudent,
+  LessonCompletion,
+} from "@/components/dashboard/enrolled-students";
 import type { EnrollmentStatus } from "@/types/db";
 
 /**
@@ -188,4 +191,19 @@ export async function getLesson(courseId: string, lessonId: string) {
     .where(and(eq(lessons.id, lessonId), eq(lessons.course_id, courseId)))
     .limit(1);
   return lesson ?? null;
+}
+
+/** Every "marked as done" in a course, for its staff. */
+export function getCourseCompletions(
+  courseId: string,
+): Promise<LessonCompletion[]> {
+  return db
+    .select({
+      student_id: lessonCompletions.student_id,
+      lesson_id: lessonCompletions.lesson_id,
+      completed_at: lessonCompletions.completed_at,
+    })
+    .from(lessonCompletions)
+    .innerJoin(lessons, eq(lessons.id, lessonCompletions.lesson_id))
+    .where(eq(lessons.course_id, courseId));
 }

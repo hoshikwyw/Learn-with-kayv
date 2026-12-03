@@ -51,6 +51,8 @@ export async function setLessonDoneAction(
       );
   }
 
+  revalidatePath(`/teacher/courses/${lesson.course_id}`);
+  revalidatePath(`/admin/courses/${lesson.course_id}`);
   revalidatePath("/student");
   revalidatePath(`/student/courses/${lesson.course_id}`, "layout");
   return { success: done ? "Marked as done." : "Marked as not done." };

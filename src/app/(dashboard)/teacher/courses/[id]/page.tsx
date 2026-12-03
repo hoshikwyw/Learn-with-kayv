@@ -14,7 +14,11 @@ import {
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, courseTeachers } from "@/db/schema";
-import { getApprovedStudents, getCourseLessons } from "@/db/queries/courses";
+import {
+  getApprovedStudents,
+  getCourseCompletions,
+  getCourseLessons,
+} from "@/db/queries/courses";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
 import { LessonsSection } from "@/components/lessons/lessons-section";
@@ -49,7 +53,7 @@ export default async function TeacherCourseDetailPage({
     redirect("/teacher");
   }
 
-  const [[course], lessonList, enrolled] = await Promise.all([
+  const [[course], lessonList, enrolled, completions] = await Promise.all([
     db
       .select({
         id: courses.id,
@@ -63,6 +67,7 @@ export default async function TeacherCourseDetailPage({
       .limit(1),
     getCourseLessons(id),
     getApprovedStudents(id),
+    getCourseCompletions(id),
   ]);
 
   if (!course) notFound();
@@ -163,12 +168,16 @@ export default async function TeacherCourseDetailPage({
             <div>
               <CardTitle>Enrolled students</CardTitle>
               <CardDescription>
-                Students approved to take this course.
+                Approved students and the lessons they marked as done.
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
-            <EnrolledStudents students={enrolled} />
+            <EnrolledStudents
+              students={enrolled}
+              lessons={lessonList}
+              completions={completions}
+            />
           </CardContent>
         </Card>
       </div>
