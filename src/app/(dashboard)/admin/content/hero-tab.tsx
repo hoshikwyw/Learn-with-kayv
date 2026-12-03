@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateHeroAction } from "./actions";
@@ -24,12 +25,12 @@ export function HeroTab({ initial }: { initial: Hero }) {
   }, [state]);
 
   return (
-    <form action={formAction} className="max-w-2xl space-y-4">
+    <form action={formAction} className="surface max-w-2xl space-y-5 p-6">
       <div className="space-y-2">
         <Label htmlFor="badge">Badge text</Label>
         <Input id="badge" name="badge" defaultValue={initial.badge} />
         <p className="text-xs text-muted-foreground">
-          Small pill above the headline. Leave blank to hide.
+          Small line above the headline. Leave blank to hide.
         </p>
       </div>
       <div className="space-y-2">
@@ -38,13 +39,12 @@ export function HeroTab({ initial }: { initial: Hero }) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="subtitle">Subtitle</Label>
-        <textarea
+        <Textarea
           id="subtitle"
           name="subtitle"
           defaultValue={initial.subtitle}
           required
           rows={3}
-          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
         />
       </div>
       <Button type="submit" disabled={pending}>

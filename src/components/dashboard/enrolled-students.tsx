@@ -43,7 +43,7 @@ export function EnrolledStudents({
 }) {
   if (students.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="px-5 py-8 text-muted-foreground">
         No approved students yet.
       </p>
     );
@@ -61,19 +61,20 @@ export function EnrolledStudents({
   ).length;
 
   return (
-    <div className="flex flex-col gap-1">
-      <p className="mb-2 text-xs font-medium text-muted-foreground">
-        {plural(students.length, "student", "students")} enrolled
-        {lessons.length > 0 &&
-          ` · ${finished} finished all ${LESSONS.toLowerCase()}`}
-      </p>
-      <ul className="divide-y divide-border rounded-lg border">
+    <div className="divide-y divide-border">
+      {finished > 0 && (
+        <p className="px-5 py-3 text-xs text-muted-foreground">
+          {plural(finished, "student has", "students have")} finished all{" "}
+          {LESSONS.toLowerCase()}.
+        </p>
+      )}
+      <ul className="divide-y divide-border">
         {students.map((s) => {
           const name = displayName(s.profiles);
           const done = doneBy.get(s.student_id);
           const person = (
             <>
-              <Avatar className="size-8 shrink-0">
+              <Avatar className="size-10 shrink-0">
                 {s.profiles.avatar_url && (
                   <AvatarImage src={s.profiles.avatar_url} alt="" />
                 )}
@@ -92,7 +93,7 @@ export function EnrolledStudents({
 
           if (lessons.length === 0) {
             return (
-              <li key={s.student_id} className="flex items-center gap-3 px-4 py-3">
+              <li key={s.student_id} className="flex items-center gap-3 px-5 py-3.5">
                 {person}
                 <span className="shrink-0 text-xs text-muted-foreground">
                   Joined {formatDate(s.enrolled_at)}
@@ -104,7 +105,7 @@ export function EnrolledStudents({
           return (
             <li key={s.student_id}>
               <details className="group/student">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
                   {person}
                   <LessonProgress
                     done={done?.size ?? 0}
@@ -116,7 +117,7 @@ export function EnrolledStudents({
                     aria-hidden
                   />
                 </summary>
-                <div className="border-t bg-muted/30 px-4 py-3">
+                <div className="border-t bg-muted/30 px-5 py-4">
                   <p className="mb-2 text-xs text-muted-foreground">
                     Joined {formatDate(s.enrolled_at)}
                   </p>

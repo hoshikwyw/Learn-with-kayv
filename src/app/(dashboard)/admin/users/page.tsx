@@ -3,7 +3,8 @@ import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/guards";
 import type { Profile } from "@/types/db";
-import { UsersPageClient } from "./users-tabs";
+import { UsersTabs } from "./users-tabs";
+import { AddUserDialog } from "./add-user-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata = { title: "Users" };
@@ -30,14 +31,10 @@ export default async function AdminUsersPage() {
       <PageHeader
         title="Users"
         description="Everyone enrolled or working in the school."
+        action={<AddUserDialog />}
       />
 
-      <UsersPageClient
-        admins={all.filter((u) => u.role === "admin")}
-        teachers={all.filter((u) => u.role === "teacher")}
-        students={all.filter((u) => u.role === "student")}
-        currentUserId={user.id}
-      />
+      <UsersTabs users={all} currentUserId={user.id} />
     </>
   );
 }

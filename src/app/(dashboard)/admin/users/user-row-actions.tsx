@@ -7,14 +7,23 @@ import { toggleBlockUserAction } from "./actions";
 
 export function BlockToggleButton({
   userId,
+  name,
   blocked,
 }: {
   userId: string;
+  /** Whose account, for the button's screen-reader label. */
+  name: string;
   blocked: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
 
   function handleToggle() {
+    if (
+      !blocked &&
+      !confirm(`Block ${name}? They will be signed out and can't sign in.`)
+    ) {
+      return;
+    }
     startTransition(async () => {
       const result = await toggleBlockUserAction(userId, !blocked);
       if (result?.error) toast.error(result.error);
@@ -24,17 +33,18 @@ export function BlockToggleButton({
 
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="sm"
       disabled={isPending}
       onClick={handleToggle}
+      aria-label={`${blocked ? "Unblock" : "Block"} ${name}`}
       className={
         blocked
-          ? "text-muted-foreground"
+          ? undefined
           : "text-destructive hover:bg-destructive/10 hover:text-destructive"
       }
     >
-      {isPending ? "..." : blocked ? "Unblock" : "Block"}
+      {isPending ? "Saving…" : blocked ? "Unblock" : "Block"}
     </Button>
   );
 }

@@ -1,14 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpen, CalendarDays, FileText, Image as ImageIcon, PlayCircle, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
 import { Badge } from "@/components/ui/badge";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -91,123 +85,77 @@ export default async function CourseDetailPage({
       <PageHeader
         title={course.title}
         description={`Created ${formatDate(course.created_at)}`}
+        action={
+          <Button
+            variant="outline"
+            className="shrink-0"
+            render={<Link href={`/courses/${course.id}`} />}
+          >
+            View public page
+          </Button>
+        }
       >
         <Badge variant="secondary">{course.code}</Badge>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-start gap-3">
-            <ImageIcon className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Course image</CardTitle>
-              <CardDescription>
-                Shown on the public landing page and in course listings.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <CourseImageUpload
-              courseId={course.id}
-              initialImageUrl={course.image_url}
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-start gap-3">
-            <FileText className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Description</CardTitle>
-              <CardDescription>
-                Click Edit description to update the public copy.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-6">
+          <Panel title="Description">
             <DescriptionEdit
               courseId={course.id}
               initialDescription={course.description}
             />
-          </CardContent>
-        </Card>
+          </Panel>
 
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start gap-3">
-            <BookOpen className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Teachers</CardTitle>
-              <CardDescription>
-                Assign one main teacher and any number of assistants. Teachers
-                can only enter grades for courses they are assigned to.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <TeacherAssignment
-              courseId={course.id}
-              assigned={assigned}
-              available={available}
-            />
-          </CardContent>
-        </Card>
+          <Panel title="Lessons" count={lessonList.length} flush>
+            <LessonsSection courseId={course.id} lessons={lessonList} canEdit />
+          </Panel>
 
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start gap-3">
-            <CalendarDays className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>
-                <h2>Class times</h2>
-              </CardTitle>
-              <CardDescription>
-                When this course meets, every week.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ClassTimes courseId={course.id} times={times} />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start gap-3">
-            <PlayCircle className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>
-                <h2>Lessons</h2>
-              </CardTitle>
-              <CardDescription>
-                Text + optional YouTube video. Use the up/down arrows to reorder.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <LessonsSection
-              courseId={course.id}
-              lessons={lessonList}
-              canEdit={true}
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start gap-3">
-            <Users className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Enrolled students</CardTitle>
-              <CardDescription>
-                Approved students and the lessons they marked as done.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
+          <Panel
+            title="Enrolled students"
+            count={enrolled.length}
+            description="Open a student to see which lessons they marked as done."
+            flush
+          >
             <EnrolledStudents
               students={enrolled}
               lessons={lessonList}
               completions={completions}
             />
-          </CardContent>
-        </Card>
+          </Panel>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          <Panel
+            title="Cover"
+            description={
+              course.image_url
+                ? undefined
+                : "Made from the course code. Upload a photo to replace it."
+            }
+          >
+            <CourseImageUpload
+              courseId={course.id}
+              code={course.code}
+              initialImageUrl={course.image_url}
+            />
+          </Panel>
+
+          <Panel
+            title="Teachers"
+            description="They can edit lessons and enter grades for this course."
+          >
+            <TeacherAssignment
+              courseId={course.id}
+              assigned={assigned}
+              available={available}
+            />
+          </Panel>
+
+          <Panel title="Class times" description="Repeated every week.">
+            <ClassTimes courseId={course.id} times={times} />
+          </Panel>
+        </div>
       </div>
     </>
   );

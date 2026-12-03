@@ -4,13 +4,15 @@ import { CourseCover } from "@/components/courses/course-cover";
 import { courseColorStyle } from "@/lib/course-color";
 
 /**
- * A course on the public site. The whole card opens the course page; `action`
- * sits above that link, so a button inside still works on its own.
+ * A course as a card. The whole card is one link; `action` sits above that
+ * link, so a button inside still works on its own.
  */
 export function CourseCard({
   course,
+  href = `/courses/${course.id}`,
   headingLevel: Heading = "h3",
   action,
+  children,
 }: {
   course: {
     id: string;
@@ -20,9 +22,13 @@ export function CourseCard({
     image_url: string | null;
     teacherName: string | null;
   };
+  /** The public course page unless given. */
+  href?: string;
   /** h2 where the cards sit straight under the page title. */
   headingLevel?: "h2" | "h3";
   action?: React.ReactNode;
+  /** Shown instead of the description, e.g. progress. */
+  children?: React.ReactNode;
 }) {
   return (
     <article
@@ -39,18 +45,16 @@ export function CourseCard({
       <div className="flex flex-1 flex-col p-5">
         <p className="text-sm font-semibold text-course-ink">{course.code}</p>
         <Heading className="mt-1 text-lg font-semibold leading-snug">
-          <Link
-            href={`/courses/${course.id}`}
-            className="outline-none after:absolute after:inset-0"
-          >
+          <Link href={href} className="outline-none after:absolute after:inset-0">
             {course.title}
           </Link>
         </Heading>
-        {course.description && (
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-            {course.description}
-          </p>
-        )}
+        {children ??
+          (course.description && (
+            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {course.description}
+            </p>
+          ))}
         <div className="mt-auto flex min-h-8 items-center justify-between gap-3 pt-5 text-sm">
           <span className="min-w-0 truncate text-muted-foreground">
             {course.teacherName}

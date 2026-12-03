@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import toast from "react-hot-toast";
 import { ArrowDown, ArrowUp, Plus, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -152,12 +153,11 @@ function FeaturedTeacherRow({
             </div>
             <div className="space-y-1">
               <Label htmlFor={`bio-${teacher.id}`}>Bio</Label>
-              <textarea
+              <Textarea
                 id={`bio-${teacher.id}`}
                 name="bio"
                 defaultValue={teacher.bio}
                 rows={3}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
               />
             </div>
             <div className="flex gap-2">

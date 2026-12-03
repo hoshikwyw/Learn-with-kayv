@@ -52,6 +52,12 @@ export function EnrollButton({
   }
 
   function handleClick() {
+    if (
+      status === "approved" &&
+      !confirm("Leave this course? You'd need approval to join again.")
+    ) {
+      return;
+    }
     startTransition(async () => {
       if (status === "approved") {
         await unenrollAction(courseId);

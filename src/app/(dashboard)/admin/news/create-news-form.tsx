@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import Image from "next/image";
 import { ImageIcon, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createNewsAction } from "./actions";
@@ -61,13 +62,12 @@ export function CreateNewsForm({ onSuccess }: { onSuccess?: () => void }) {
 
       <div className="space-y-2">
         <Label htmlFor="body">Body</Label>
-        <textarea
+        <Textarea
           id="body"
           name="body"
           rows={3}
           required
           placeholder="A short paragraph that appears on the landing page."
-          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
         />
       </div>
 

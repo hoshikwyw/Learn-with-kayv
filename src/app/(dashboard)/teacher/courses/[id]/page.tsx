@@ -1,16 +1,10 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BookOpen, FileText, PlayCircle, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CourseCover } from "@/components/courses/course-cover";
+import { Panel } from "@/components/dashboard/panel";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, courseTeachers } from "@/db/schema";
@@ -88,98 +82,44 @@ export default async function TeacherCourseDetailPage({
       <PageHeader title={course.title}>
         <Badge variant="secondary">{course.code}</Badge>
         <Badge variant={assignment.role === "main" ? "default" : "secondary"}>
-          {assignment.role}
+          {assignment.role === "main" ? "Main teacher" : "Assistant"}
         </Badge>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {course.image_url ? (
-          <Card className="overflow-hidden pt-0">
-            <div className="relative aspect-[16/9] w-full bg-muted">
-              <Image
-                src={course.image_url}
-                alt={course.title}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-            <CardHeader className="flex flex-row items-start gap-3">
-              <BookOpen className="size-5 text-muted-foreground" />
-              <CardTitle>Course image</CardTitle>
-            </CardHeader>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader className="flex flex-row items-start gap-3">
-              <BookOpen className="size-5 text-muted-foreground" />
-              <CardTitle>Course image</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                No image yet — an admin can upload one from{" "}
-                <span className="font-mono">/admin/courses/{course.id}</span>.
-              </p>
-            </CardContent>
-          </Card>
-        )}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-6">
+          <Panel title="Lessons" count={lessonList.length} flush>
+            <LessonsSection courseId={course.id} lessons={lessonList} canEdit />
+          </Panel>
 
-        <Card>
-          <CardHeader className="flex flex-row items-start gap-3">
-            <FileText className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Description</CardTitle>
-              <CardDescription>Public course description.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm whitespace-pre-wrap">
-              {course.description?.trim() || (
-                <span className="text-muted-foreground">No description yet.</span>
-              )}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start gap-3">
-            <PlayCircle className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>
-                <h2>Lessons</h2>
-              </CardTitle>
-              <CardDescription>
-                Text + optional YouTube video. Use the up/down arrows to reorder.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <LessonsSection
-              courseId={course.id}
-              lessons={lessonList}
-              canEdit={true}
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start gap-3">
-            <Users className="size-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Enrolled students</CardTitle>
-              <CardDescription>
-                Approved students and the lessons they marked as done.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
+          <Panel
+            title="Enrolled students"
+            count={enrolled.length}
+            description="Open a student to see which lessons they marked as done."
+            flush
+          >
             <EnrolledStudents
               students={enrolled}
               lessons={lessonList}
               completions={completions}
             />
-          </CardContent>
-        </Card>
+          </Panel>
+        </div>
+
+        <Panel title="About" description="An admin can change the cover and text.">
+          <CourseCover
+            src={course.image_url}
+            code={course.code}
+            alt=""
+            sizes="(max-width: 1280px) 100vw, 21rem"
+            className="rounded-lg"
+          />
+          <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed">
+            {course.description?.trim() || (
+              <span className="text-muted-foreground">No description yet.</span>
+            )}
+          </p>
+        </Panel>
       </div>
     </>
   );

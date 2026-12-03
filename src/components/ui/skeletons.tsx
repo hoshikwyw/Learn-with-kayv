@@ -167,27 +167,6 @@ export function ListSkeleton({
   );
 }
 
-/** The numbered lesson cards shown on every course detail page. */
-export function LessonListSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div className="space-y-3">
-      <Skeleton className="h-6 w-24" />
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-xl border bg-card p-5">
-          <div className="flex items-start gap-3">
-            <Skeleton className="h-7 w-8 shrink-0 rounded-md" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-5 w-48" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-3/4" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Course detail header: code pill, title, description, optional action. */
 export function CourseDetailSkeleton({ action = false }: { action?: boolean }) {
   return (

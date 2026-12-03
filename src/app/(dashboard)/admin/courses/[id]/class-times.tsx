@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import toast from "react-hot-toast";
-import { MapPin, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,11 +34,11 @@ export function ClassTimes({
   times: ClassTime[];
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {times.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No class times yet.</p>
+        <p className="text-muted-foreground">No class times yet.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border">
+        <ul className="space-y-3">
           {times.map((t) => (
             <ClassTimeRow key={t.id} time={t} />
           ))}
@@ -64,15 +64,14 @@ function ClassTimeRow({ time }: { time: ClassTime }) {
   }
 
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5">
-        <span className="w-24 font-medium">{day}</span>
-        <span className="tabular-nums">{range}</span>
+    <li className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="flex gap-3">
+          <span className="w-24 font-medium">{day}</span>
+          <span className="tabular-nums">{range}</span>
+        </p>
         {time.room && (
-          <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
-            <MapPin className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{time.room}</span>
-          </span>
+          <p className="break-words text-xs text-muted-foreground">{time.room}</p>
         )}
       </div>
       <Button
@@ -116,12 +115,12 @@ function AddClassTimeForm({ courseId }: { courseId: string }) {
   return (
     <form
       action={formAction}
-      className="grid grid-cols-2 items-end gap-3 border-t pt-4 md:grid-cols-[1.2fr_1fr_1fr_1.5fr_auto]"
+      className="grid grid-cols-2 gap-3 border-t pt-5"
     >
       <input type="hidden" name="course_id" value={courseId} />
 
       {/* flex gap, not space-y: Select renders a hidden input after the trigger. */}
-      <div className="col-span-2 flex flex-col gap-1.5 md:col-span-1">
+      <div className="col-span-2 flex flex-col gap-1.5">
         <Label htmlFor="class-day">Day</Label>
         <Select
           name="day_of_week"
@@ -167,7 +166,7 @@ function AddClassTimeForm({ courseId }: { courseId: string }) {
         />
       </div>
 
-      <div className="col-span-2 space-y-1.5 md:col-span-1">
+      <div className="col-span-2 space-y-1.5">
         <Label htmlFor="class-room">Room (optional)</Label>
         <Input
           id="class-room"
@@ -182,7 +181,7 @@ function AddClassTimeForm({ courseId }: { courseId: string }) {
       <Button
         type="submit"
         size="lg"
-        className="col-span-2 md:col-span-1"
+        className="col-span-2"
         disabled={pending}
       >
         <Plus className="size-4" />

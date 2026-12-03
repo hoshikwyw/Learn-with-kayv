@@ -3,18 +3,23 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import Image from "next/image";
-import { Image as ImageIcon, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Upload } from "lucide-react";
+import { CourseArt } from "@/components/courses/course-art";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { uploadCourseImageAction } from "./actions";
 import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
 import { pickImage } from "@/lib/pick-image";
+import { cn } from "@/lib/utils";
 
 export function CourseImageUpload({
   courseId,
+  code,
   initialImageUrl,
 }: {
   courseId: string;
+  /** The course code, for the generated cover shown until there is a photo. */
+  code: string;
   initialImageUrl: string | null;
 }) {
   const [state, formAction, pending] = useActionState(
@@ -49,7 +54,7 @@ export function CourseImageUpload({
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="course_id" value={courseId} />
 
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-muted">
         {displayed ? (
           <Image
             src={displayed}
@@ -60,30 +65,29 @@ export function CourseImageUpload({
             unoptimized={displayed.startsWith("blob:")}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-muted-foreground">
-            <ImageIcon className="size-10" />
-          </div>
+          <CourseArt code={code} className="size-full" />
         )}
       </div>
 
       <div className="flex items-center gap-2">
         <Label
-          htmlFor="course-image"
-          className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "relative cursor-pointer has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+          )}
         >
           <Upload className="size-4" />
-          {previewUrl ? "Change image" : initialImageUrl ? "Replace image" : "Upload image"}
+          {previewUrl ? "Change photo" : initialImageUrl ? "Replace photo" : "Upload photo"}
+          <input
+            name="image"
+            type="file"
+            accept={IMAGE_ACCEPT}
+            className="sr-only"
+            onChange={handleFileChange}
+          />
         </Label>
-        <input
-          id="course-image"
-          name="image"
-          type="file"
-          accept={IMAGE_ACCEPT}
-          className="sr-only"
-          onChange={handleFileChange}
-        />
         {previewUrl && (
-          <Button type="submit" size="sm" disabled={pending}>
+          <Button type="submit" disabled={pending}>
             {pending ? "Uploading..." : "Save"}
           </Button>
         )}

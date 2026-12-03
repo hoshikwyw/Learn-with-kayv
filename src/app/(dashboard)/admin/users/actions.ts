@@ -74,5 +74,6 @@ export async function toggleBlockUserAction(
   if (updated.length === 0) return { error: "User not found." };
 
   revalidatePath("/admin/users");
+  revalidatePath(`/admin/users/${targetId}`);
   return { success: `Account ${block ? "blocked" : "unblocked"} successfully.` };
 }

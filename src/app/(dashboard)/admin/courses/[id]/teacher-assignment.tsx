@@ -5,7 +5,6 @@ import toast from "react-hot-toast";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -40,56 +39,26 @@ export function TeacherAssignment({
   assigned: AssignedTeacher[];
   available: AvailableTeacher[];
 }) {
-  const main = assigned.find((t) => t.role === "main") ?? null;
-  const assistants = assigned.filter((t) => t.role === "assistant");
-  const hasMain = Boolean(main);
-
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Main teacher
-        </div>
-        {main ? (
-          <TeacherRow courseId={courseId} teacher={main} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No main teacher assigned yet.
-          </p>
-        )}
-      </section>
+    <div className="space-y-5">
+      {assigned.length === 0 ? (
+        <p className="text-muted-foreground">No teachers assigned yet.</p>
+      ) : (
+        <ul className="space-y-3">
+          {/* Main teacher first: the query orders them. */}
+          {assigned.map((t) => (
+            <TeacherRow key={t.teacher_id} courseId={courseId} teacher={t} />
+          ))}
+        </ul>
+      )}
 
-      <section className="space-y-2">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Assistants ({assistants.length})
-        </div>
-        {assistants.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No assistant teachers.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {assistants.map((t) => (
-              <TeacherRow
-                key={t.teacher_id}
-                courseId={courseId}
-                teacher={t}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-2 border-t pt-4">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Assign teacher
-        </div>
+      <div className="border-t pt-5">
         <AssignForm
           courseId={courseId}
           available={available}
-          hasMain={hasMain}
+          hasMain={assigned.some((t) => t.role === "main")}
         />
-      </section>
+      </div>
     </div>
   );
 }
@@ -120,22 +89,18 @@ function TeacherRow({
   const fallback = initials(displayName(teacher));
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
-      <Avatar className="size-9">
-        {teacher.avatar_url && (
-          <AvatarImage src={teacher.avatar_url} alt={teacher.email} />
-        )}
+    <li className="flex items-center gap-3">
+      <Avatar className="size-10 shrink-0">
+        {teacher.avatar_url && <AvatarImage src={teacher.avatar_url} alt="" />}
         <AvatarFallback>{fallback}</AvatarFallback>
       </Avatar>
-      <div className="flex-1">
-        <p className="font-medium leading-tight">
-          {teacher.full_name ?? "—"}
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{displayName(teacher)}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {teacher.role === "main" ? "Main teacher" : "Assistant"} ·{" "}
+          {teacher.email}
         </p>
-        <p className="text-xs text-muted-foreground">{teacher.email}</p>
       </div>
-      <Badge variant={teacher.role === "main" ? "default" : "secondary"}>
-        {teacher.role}
-      </Badge>
       <Button
         type="button"
         size="icon-sm"
@@ -146,7 +111,7 @@ function TeacherRow({
       >
         <X className="size-4" />
       </Button>
-    </div>
+    </li>
   );
 }
 
@@ -192,8 +157,9 @@ function AssignForm({
   return (
     <form
       action={formAction}
-      className="grid gap-2 sm:grid-cols-[1fr_160px_auto]"
-      key={state?.success}
+      className="flex flex-col gap-3"
+      // Starts over after a success, and when the default role changes.
+      key={`${hasMain}-${state?.success}`}
     >
       <input type="hidden" name="course_id" value={courseId} />
 
@@ -213,25 +179,27 @@ function AssignForm({
         </SelectContent>
       </Select>
 
-      <Select
-        name="role"
-        defaultValue={defaultRole}
-        items={{ main: "Main", assistant: "Assistant" }}
-        required
-      >
-        <SelectTrigger aria-label="Teacher role">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="main">Main</SelectItem>
-          <SelectItem value="assistant">Assistant</SelectItem>
-        </SelectContent>
-      </Select>
+      <div className="flex gap-3">
+        <Select
+          name="role"
+          defaultValue={defaultRole}
+          items={{ main: "Main", assistant: "Assistant" }}
+          required
+        >
+          <SelectTrigger aria-label="Teacher role">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="main">Main</SelectItem>
+            <SelectItem value="assistant">Assistant</SelectItem>
+          </SelectContent>
+        </Select>
 
-      <Button type="submit" size="lg" disabled={pending}>
-        <Plus className="size-4" />
-        {pending ? "Assigning..." : "Assign"}
-      </Button>
+        <Button type="submit" size="lg" disabled={pending}>
+          <Plus className="size-4" />
+          {pending ? "Assigning..." : "Assign"}
+        </Button>
+      </div>
     </form>
   );
 }

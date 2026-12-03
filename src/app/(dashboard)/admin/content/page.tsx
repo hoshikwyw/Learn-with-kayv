@@ -101,8 +101,8 @@ export default async function AdminContentPage() {
   return (
     <>
       <PageHeader
-        title="Marketing content"
-        description="Manage what shows on the public landing page."
+        title="Site content"
+        description="Choose what visitors see on the homepage."
       />
 
       <ContentTabs

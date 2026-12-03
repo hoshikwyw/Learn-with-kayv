@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnrollButton } from "@/components/courses/enroll-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { LessonProgress } from "@/components/lessons/lesson-progress";
 import { ClassTimeList } from "@/components/timetable/class-time-list";
@@ -182,6 +183,10 @@ export default async function StudentCoursePage({ params }: Props) {
             )}
           </div>
         )}
+      </div>
+
+      <div>
+        <EnrollButton courseId={id} status="approved" />
       </div>
     </>
   );

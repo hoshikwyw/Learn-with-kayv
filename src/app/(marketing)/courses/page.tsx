@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { getCourseCatalog, getEnrollmentStatuses } from "@/db/queries/courses";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { EnrollButton } from "@/components/courses/enroll-button";
-import { CourseCard } from "@/components/marketing/course-card";
+import { CourseCard } from "@/components/courses/course-card";
 import type { EnrollmentStatus } from "@/types/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { siteConfig } from "@/config/site";

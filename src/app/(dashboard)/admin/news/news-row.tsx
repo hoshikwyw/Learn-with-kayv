@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import Image from "next/image";
 import { ImageIcon, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteNewsAction, updateNewsAction } from "./actions";
@@ -65,12 +66,11 @@ export function NewsRow({ item }: { item: NewsItem }) {
               <Input type="date" name="published_on" defaultValue={item.published_on} required />
               <Input name="title" defaultValue={item.title} required />
             </div>
-            <textarea
+            <Textarea
               name="body"
               defaultValue={item.body}
               rows={3}
               required
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring"
             />
 
             {/* Image picker */}

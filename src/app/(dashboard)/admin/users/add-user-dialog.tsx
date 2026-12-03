@@ -19,7 +19,7 @@ export function AddUserDialog() {
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger
         render={
-          <Button size="sm">
+          <Button size="lg" className="shrink-0">
             <UserPlus className="size-4" />
             Add user
           </Button>
@@ -35,7 +35,7 @@ export function AddUserDialog() {
                 Add user
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-sm text-muted-foreground">
-                Add a teacher or another admin. Students self-enroll via signup.
+                Add a teacher or another admin. Students get an account when they first sign in.
               </Dialog.Description>
             </div>
             <Dialog.Close

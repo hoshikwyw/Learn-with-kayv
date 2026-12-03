@@ -36,7 +36,7 @@ import { ROLE_HOME } from "@/types/db";
 import { formatDate, initials } from "@/lib/format";
 import { BrandArt } from "@/components/courses/course-art";
 import { AppPreview } from "@/components/marketing/app-preview";
-import { CourseCard } from "@/components/marketing/course-card";
+import { CourseCard } from "@/components/courses/course-card";
 import { SectionHeader } from "@/components/marketing/section-header";
 import { ROLE_LABEL, siteConfig } from "@/config/site";
 
