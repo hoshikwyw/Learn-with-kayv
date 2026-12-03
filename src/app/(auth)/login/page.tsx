@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
-import { BrandMark } from "@/components/brand/brand";
 import { ROLE_LABEL, siteConfig } from "@/config/site";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 
@@ -16,15 +15,11 @@ export default async function LoginPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col items-center text-center">
-        <BrandMark
-          variant="boxed"
-          className="mb-5 hidden size-12 rounded-xl lg:flex [&_svg]:size-6"
-        />
-        <h1 className="text-balance text-2xl font-bold tracking-tight">
-          Welcome to {siteConfig.name}
+      <div>
+        <h1 className="text-balance text-3xl font-extrabold tracking-tight">
+          Welcome to <span className="inline-block">{siteConfig.name}</span>
         </h1>
-        <p className="mt-2 text-pretty text-sm text-muted-foreground">
+        <p className="mt-3 text-pretty text-muted-foreground">
           {redirectTo
             ? "Sign in to continue to the page you asked for."
             : "Sign in with your Google account to continue."}
@@ -33,7 +28,7 @@ export default async function LoginPage({
 
       <GoogleSignIn label="Continue with Google" redirectTo={redirectTo} />
 
-      <dl className="space-y-3 rounded-xl border border-border/60 bg-muted/40 p-4 text-sm">
+      <dl className="space-y-4 border-t pt-6 text-sm">
         <div>
           <dt className="font-medium">New here?</dt>
           <dd className="mt-0.5 text-muted-foreground">

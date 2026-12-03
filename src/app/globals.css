@@ -261,6 +261,22 @@
   --course-strong: oklch(0.7 0.14 var(--course-h));
 }
 
+/* The same art in the brand colour, so it follows every theme preset. Dimmer
+   in dark mode: it fills large areas next to text. */
+.brand-art {
+  --course-art-1: oklch(0.6 var(--brand-c) var(--brand-h));
+  --course-art-2: oklch(0.73 calc(var(--brand-c) * 0.7) var(--brand-h));
+  --course-art-3: oklch(0.89 calc(var(--brand-c) * 0.35) var(--brand-h));
+  --course-art-4: oklch(0.4 calc(var(--brand-c) * 0.8) var(--brand-h));
+}
+
+.dark .brand-art {
+  --course-art-1: oklch(0.36 calc(var(--brand-c) * 0.6) var(--brand-h));
+  --course-art-2: oklch(0.48 calc(var(--brand-c) * 0.7) var(--brand-h));
+  --course-art-3: oklch(0.62 calc(var(--brand-c) * 0.7) var(--brand-h));
+  --course-art-4: oklch(0.26 calc(var(--brand-c) * 0.45) var(--brand-h));
+}
+
 /* A raised panel: what <Card> is made of, for lists and tables too. */
 @utility surface {
   border-radius: var(--radius-xl);

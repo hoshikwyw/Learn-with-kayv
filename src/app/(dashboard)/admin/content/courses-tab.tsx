@@ -46,7 +46,7 @@ export function CoursesTab({
 
         {featured.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            None featured yet — pick from the list below.
+            None picked yet, so the homepage shows the first three by title.
           </p>
         ) : (
           <ul className="space-y-2">

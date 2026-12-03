@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpen, PlayCircle, User } from "lucide-react";
+import { ArrowLeft, BookOpen, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cache } from "react";
 import { asc, eq } from "drizzle-orm";
@@ -23,6 +20,8 @@ import { ClassTimeList } from "@/components/timetable/class-time-list";
 import { CourseCover } from "@/components/courses/course-cover";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import { initials } from "@/lib/format";
+import { courseColorStyle } from "@/lib/course-color";
+import { ROLE_LABEL, siteConfig } from "@/config/site";
 
 /** Deduped across generateMetadata and the page within one request. */
 const getCourse = cache(async (id: string) => {
@@ -89,7 +88,8 @@ export default async function PublicCourseDetailPage({
           .from(courseTeachers)
           .innerJoin(profiles, eq(profiles.id, courseTeachers.teacher_id))
           .where(eq(courseTeachers.course_id, id))
-          .orderBy(asc(profiles.full_name))
+          // Enum order: main first, then assistants.
+          .orderBy(asc(courseTeachers.role), asc(profiles.full_name))
       : Promise.resolve([]),
     isStudent && user
       ? getEnrollmentStatuses(user.id).then((m) => m.get(id) ?? null)
@@ -99,219 +99,168 @@ export default async function PublicCourseDetailPage({
 
   if (!course) notFound();
 
-  const mainTeacher = teacherRows.find((t) => t.role === "main");
-  const assistants = teacherRows.filter((t) => t.role === "assistant");
+  const { course: courseWord, courses: coursesWord, lessons: lessonsWord } =
+    siteConfig.terminology;
+  const canEnroll = isStudent || !profile;
+  const statusNote = !profile
+    ? "You need a free account to enroll."
+    : enrollmentStatus === "approved"
+      ? `You're enrolled in this ${courseWord.toLowerCase()}.`
+      : enrollmentStatus === "declined"
+        ? "Your last request was declined. You can ask again."
+        : null;
+
+  const teachersSection = (
+    <section aria-labelledby="teachers">
+      <h2 id="teachers" className="mb-5 text-xl font-bold">
+        {teacherRows.length <= 1 ? ROLE_LABEL.teacher : `${ROLE_LABEL.teacher}s`}
+      </h2>
+      {teacherRows.length === 0 ? (
+        <p className="text-muted-foreground">
+          No {ROLE_LABEL.teacher.toLowerCase()} assigned yet.
+        </p>
+      ) : (
+        <ul className="space-y-4">
+          {teacherRows.map(({ role, profiles: t }) => (
+            <li key={t.id} className="flex items-center gap-3.5">
+              <Avatar className="size-12">
+                {t.avatar_url && <AvatarImage src={t.avatar_url} alt="" />}
+                <AvatarFallback>{initials(t.full_name)}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="break-words font-semibold">{t.full_name ?? "—"}</p>
+                <p className="text-sm text-muted-foreground">
+                  {role === "main"
+                    ? `Main ${ROLE_LABEL.teacher.toLowerCase()}`
+                    : "Assistant"}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
+  // Public, but rooms are for signed-in users only: where students are and
+  // when isn't for everyone.
+  const timesSection = classTimes.length > 0 && (
+    <section aria-labelledby="times">
+      <h2 id="times" className="mb-5 text-xl font-bold">
+        Class times
+      </h2>
+      <ClassTimeList times={classTimes} showRooms={!!user} />
+    </section>
+  );
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-12">
-      {/* Back */}
-      <Link
-        href="/courses"
-        className="mb-6 inline-flex items-center gap-1.5 py-2 text-sm text-muted-foreground hover:text-foreground"
+    <>
+      <header
+        style={courseColorStyle(course.code)}
+        className="course-color bg-course-soft"
       >
-        <ArrowLeft className="size-4" />
-        All courses
-      </Link>
+        <div className="mx-auto w-full max-w-7xl px-6 pb-12 pt-6 md:pb-16">
+          <Link
+            href="/courses"
+            className="inline-flex items-center gap-1.5 rounded-md py-2 text-sm font-medium text-course-ink hover:underline"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            All {coursesWord.toLowerCase()}
+          </Link>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
-        {/* Left column */}
-        <div className="flex flex-col gap-8">
-          {/* Course image */}
-          <CourseCover
-            src={course.image_url}
-            code={course.code}
-            alt={course.title}
-            sizes="(max-width: 1024px) 100vw, 640px"
-            priority
-            className="rounded-xl"
-          />
-
-          {/* Title & description */}
-          <div>
-            <div className="mb-2 flex items-center gap-2">
-              <Badge variant="secondary">{course.code}</Badge>
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-              {course.title}
-            </h1>
-            {course.description && (
-              <p className="mt-3 text-muted-foreground">{course.description}</p>
-            )}
-          </div>
-
-          {/* Lessons */}
-          {lessons.length > 0 && (
-            <div>
-              <h2 className="mb-4 text-lg font-semibold tracking-tight">
-                Course content
-              </h2>
-              <div className="rounded-lg border border-border/60 bg-card">
-                <ul className="divide-y divide-border">
-                  {lessons.map((lesson, i) => (
-                    <li
-                      key={lesson.id}
-                      className="flex items-center gap-3 px-4 py-3"
+          <div className="mt-4 grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div className="min-w-0">
+              <p className="font-semibold text-course-ink">{course.code}</p>
+              <h1 className="mt-2 text-balance break-words text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl">
+                {course.title}
+              </h1>
+              {course.description && (
+                <p className="mt-5 max-w-xl whitespace-pre-line text-pretty text-lg leading-relaxed text-foreground/80">
+                  {course.description}
+                </p>
+              )}
+              {canEnroll && (
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  {enrollmentStatus === "approved" && (
+                    <Button
+                      size="lg"
+                      render={<Link href={`/student/courses/${course.id}`} />}
                     >
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-                        {i + 1}
-                      </span>
-                      <span className="flex-1 text-sm font-medium">
-                        {lesson.title}
-                      </span>
-                      {lesson.video_url && (
-                        <PlayCircle className="size-4 shrink-0 text-muted-foreground" />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {lessons.length} lesson{lessons.length !== 1 ? "s" : ""}
+                      <BookOpen className="size-4" />
+                      Open {courseWord.toLowerCase()}
+                    </Button>
+                  )}
+                  <EnrollButton
+                    size="lg"
+                    courseId={course.id}
+                    status={enrollmentStatus}
+                    isStudent={isStudent}
+                    redirectPath={`/courses/${course.id}`}
+                  />
+                  {statusNote && (
+                    <p className="text-sm text-foreground/80">{statusNote}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <CourseCover
+              src={course.image_url}
+              code={course.code}
+              alt=""
+              sizes="(max-width: 1024px) 100vw, 600px"
+              priority
+              className="rounded-2xl"
+            />
+          </div>
+        </div>
+      </header>
+
+      {lessons.length > 0 ? (
+        <div className="mx-auto grid w-full max-w-7xl gap-12 px-6 py-12 md:py-16 lg:grid-cols-[1fr_20rem] lg:gap-16">
+          <section aria-labelledby="lessons" className="min-w-0">
+            <div className="mb-5 flex items-baseline justify-between gap-4">
+              <h2 id="lessons" className="text-xl font-bold">
+                {lessonsWord}
+              </h2>
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {lessons.length} in total
               </p>
             </div>
-          )}
-        </div>
-
-        {/* Right column — enrollment card */}
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <Card className="border-border/60">
-            <CardContent className="flex flex-col gap-5">
-              {/* Enroll / Register */}
-              <div className="flex flex-col gap-2">
-                {enrollmentStatus === "approved" && (
-                  <Button
-                    size="lg"
-                    render={<Link href={`/student/courses/${course.id}`} />}
+            <ol className="divide-y divide-border overflow-hidden surface">
+              {lessons.map((lesson, i) => (
+                <li key={lesson.id} className="flex items-center gap-4 px-5 py-4">
+                  <span
+                    aria-hidden
+                    className="w-6 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums"
                   >
-                    <BookOpen className="size-4" />
-                    Open course
-                  </Button>
-                )}
-                <EnrollButton
-                  courseId={course.id}
-                  status={enrollmentStatus}
-                  isStudent={isStudent}
-                  redirectPath={`/courses/${course.id}`}
-                />
-                {!profile && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    Create a free account to enroll.
-                  </p>
-                )}
-                {enrollmentStatus === "pending" && (
-                  <p className="text-center text-xs text-warning">
-                    Your request is awaiting admin approval.
-                  </p>
-                )}
-                {enrollmentStatus === "approved" && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    You&apos;re enrolled in this course.
-                  </p>
-                )}
-                {enrollmentStatus === "declined" && (
-                  <p className="text-center text-xs text-destructive">
-                    Your previous request was declined. You can request again.
-                  </p>
-                )}
-              </div>
-
-              <Separator />
-
-              {/* Teachers */}
-              {teacherRows.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Instructors
-                  </p>
-
-                  {mainTeacher?.profiles && (
-                    <div className="flex items-center gap-3">
-                      <Avatar className="size-9">
-                        {mainTeacher.profiles.avatar_url && (
-                          <AvatarImage
-                            src={mainTeacher.profiles.avatar_url}
-                            alt={mainTeacher.profiles.full_name ?? ""}
-                          />
-                        )}
-                        <AvatarFallback className="text-xs">
-                          {initials(mainTeacher.profiles.full_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {mainTeacher.profiles.full_name ?? "—"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Main teacher
-                        </p>
-                      </div>
-                    </div>
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words font-medium">
+                    {lesson.title}
+                  </span>
+                  {lesson.video_url && (
+                    <PlayCircle
+                      role="img"
+                      aria-label="Has a video"
+                      className="size-5 shrink-0 text-muted-foreground"
+                    />
                   )}
-
-                  {assistants.map(
-                    (a) =>
-                      a.profiles && (
-                        <div key={a.profiles.id} className="flex items-center gap-3">
-                          <Avatar className="size-9">
-                            {a.profiles.avatar_url && (
-                              <AvatarImage
-                                src={a.profiles.avatar_url}
-                                alt={a.profiles.full_name ?? ""}
-                              />
-                            )}
-                            <AvatarFallback className="text-xs">
-                              {initials(a.profiles.full_name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-sm font-medium">
-                              {a.profiles.full_name ?? "—"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Assistant
-                            </p>
-                          </div>
-                        </div>
-                      ),
-                  )}
-                </div>
-              )}
-
-              {teacherRows.length === 0 && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <User className="size-4" />
-                  No instructor assigned yet.
-                </div>
-              )}
-
-              {/* Class times. Public, but rooms are for signed-in users only:
-                  where students are and when isn't for everyone. */}
-              {classTimes.length > 0 && (
-                <>
-                  <Separator />
-                  <div className="flex flex-col gap-3">
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      Class times
-                    </p>
-                    <ClassTimeList times={classTimes} showRooms={!!user} />
-                  </div>
-                </>
-              )}
-
-              {/* Lesson count */}
-              {lessons.length > 0 && (
-                <>
-                  <Separator />
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <BookOpen className="size-4 shrink-0" />
-                    {lessons.length} lesson{lessons.length !== 1 ? "s" : ""}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <div className="space-y-10">
+            {timesSection}
+            {teachersSection}
+          </div>
         </div>
-      </div>
-    </div>
+      ) : (
+        <div className="mx-auto grid w-full max-w-7xl gap-12 px-6 py-12 md:grid-cols-2 md:py-16 lg:gap-16">
+          {timesSection}
+          {teachersSection}
+        </div>
+      )}
+    </>
   );
 }

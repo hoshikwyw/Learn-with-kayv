@@ -1,30 +1,19 @@
 import {
   BookOpen,
+  CalendarDays,
   ChartNoAxesColumn,
-  Users,
   type LucideIcon,
 } from "lucide-react";
-import { Brand, BrandIcon } from "@/components/brand/brand";
+import { Brand } from "@/components/brand/brand";
+import { BrandArt } from "@/components/courses/course-art";
 import { siteConfig } from "@/config/site";
 
-const { course, courses, lessons } = siteConfig.terminology;
+const { lessons } = siteConfig.terminology;
 
-const HIGHLIGHTS: { icon: LucideIcon; title: string; body: string }[] = [
-  {
-    icon: BookOpen,
-    title: `Your ${lessons.toLowerCase()}`,
-    body: `See what each ${course.toLowerCase()} covers before you start.`,
-  },
-  {
-    icon: ChartNoAxesColumn,
-    title: "Your grades",
-    body: "See results as soon as they are recorded.",
-  },
-  {
-    icon: Users,
-    title: `Your ${courses.toLowerCase()}`,
-    body: "Request a place and follow your enrollment.",
-  },
+const HIGHLIGHTS: { icon: LucideIcon; text: string }[] = [
+  { icon: CalendarDays, text: "See which classes you have today" },
+  { icon: BookOpen, text: `Pick up your ${lessons.toLowerCase()} where you left off` },
+  { icon: ChartNoAxesColumn, text: "Check your grades as they are recorded" },
 ];
 
 /**
@@ -38,38 +27,32 @@ export function BrandPanel() {
   return (
     <aside
       aria-label={`About ${siteConfig.name}`}
-      className="relative isolate hidden flex-col justify-between gap-12 overflow-hidden bg-primary p-10 text-primary-foreground dark:border-r dark:border-border/60 dark:bg-primary/10 dark:text-foreground lg:flex xl:p-14"
+      className="hidden flex-col overflow-hidden bg-primary text-primary-foreground dark:bg-primary/10 dark:text-foreground lg:flex"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-24 -top-24 size-96 rounded-full bg-current/10 blur-3xl dark:bg-primary/20" />
-        <BrandIcon
-          strokeWidth={1}
-          className="absolute -bottom-20 -right-16 size-96 opacity-10 dark:text-primary"
-        />
+      <div className="flex flex-1 flex-col gap-12 p-10 xl:p-14">
+        <Brand className="self-start [&_svg]:text-current dark:[&_svg]:text-primary" />
+
+        <div className="my-auto max-w-lg">
+          <p className="text-balance text-4xl font-extrabold leading-[1.1] tracking-tight xl:text-5xl">
+            Everything for your classes, in one place.
+          </p>
+          <ul className="mt-8 space-y-4 text-lg">
+            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-start gap-3.5">
+                <Icon
+                  className="mt-0.5 size-6 shrink-0 dark:text-primary"
+                  aria-hidden
+                />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
-      <Brand className="self-start [&_svg]:text-current dark:[&_svg]:text-primary" />
-
-      <div className="max-w-lg">
-        <p className="text-balance text-3xl font-bold tracking-tight xl:text-4xl">
-          Everything for your classes, in one place.
-        </p>
-        <ul className="mt-10 space-y-6">
-          {HIGHLIGHTS.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex items-start gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-current/15 dark:bg-primary/15 dark:text-primary">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <div>
-                <p className="font-semibold">{title}</p>
-                <p className="text-sm">{body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <div className="relative h-[34svh] shrink-0">
+        <BrandArt columns={8} rows={4} className="absolute inset-0 size-full" />
       </div>
-
-      <p className="text-sm">{siteConfig.tagline}</p>
     </aside>
   );
 }

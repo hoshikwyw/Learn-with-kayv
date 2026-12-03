@@ -18,7 +18,7 @@ export function GoogleSubmitButton({
     <Button
       type="submit"
       variant="outline"
-      className="h-11 w-full gap-2.5 text-sm shadow-xs"
+      className="h-12 w-full gap-3 text-base shadow-xs"
       disabled={pending}
       aria-busy={pending}
     >

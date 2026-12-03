@@ -13,12 +13,13 @@ type EnrollButtonProps = {
   status: EnrollmentStatus | null;
   /**
    * Whether the viewer is a signed-in student. Public pages pass `false` for
-   * visitors and for staff, who get a sign-in link instead of an Enroll button.
+   * visitors, who get a sign-in link instead of an Enroll button.
    * Defaults to true for dashboard pages, where only students ever see this.
    */
   isStudent?: boolean;
   /** Where to send a visitor back to after they sign in. */
   redirectPath?: string;
+  size?: "sm" | "lg";
 };
 
 export function EnrollButton({
@@ -26,6 +27,7 @@ export function EnrollButton({
   status,
   isStudent = true,
   redirectPath,
+  size = "sm",
 }: EnrollButtonProps) {
   const [isPending, startTransition] = useTransition();
 
@@ -34,17 +36,17 @@ export function EnrollButton({
       ? `/login?redirect=${encodeURIComponent(redirectPath)}`
       : "/login";
     return (
-      <Button size="sm" render={<Link href={href} />}>
-        Register to Enroll
+      <Button size={size} render={<Link href={href} />}>
+        Sign in to enroll
       </Button>
     );
   }
 
   if (status === "pending") {
     return (
-      <Button size="sm" variant="outline" disabled className="gap-1.5 shrink-0">
+      <Button size={size} variant="outline" disabled className="gap-1.5 shrink-0">
         <Clock className="size-3.5" />
-        Pending Approval
+        Pending approval
       </Button>
     );
   }
@@ -61,13 +63,13 @@ export function EnrollButton({
 
   return (
     <Button
-      size="sm"
+      size={size}
       variant={status === "approved" ? "outline" : "default"}
       onClick={handleClick}
       disabled={isPending}
       className="shrink-0"
     >
-      {isPending ? "..." : status === "approved" ? "Unenroll" : "Enroll"}
+      {isPending ? "Saving…" : status === "approved" ? "Unenroll" : "Enroll"}
     </Button>
   );
 }
