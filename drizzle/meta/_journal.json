@@ -29,6 +29,13 @@
       "when": 1796270509289,
       "tag": "0003_class_times",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796279437587,
+      "tag": "0004_lesson_completions",
+      "breakpoints": true
     }
   ]
 }

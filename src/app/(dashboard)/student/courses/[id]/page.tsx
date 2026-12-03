@@ -1,12 +1,13 @@
 import { cache } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronRight, FileText, PlayCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, FileText, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { LessonProgress } from "@/components/lessons/lesson-progress";
 import { ClassTimeList } from "@/components/timetable/class-time-list";
 import { siteConfig } from "@/config/site";
 import {
@@ -17,6 +18,7 @@ import {
 import { getCourseClassTimes } from "@/db/queries/timetable";
 import { requireUser } from "@/lib/auth/guards";
 import { isUuid } from "@/lib/ids";
+import { cn } from "@/lib/utils";
 
 const { courses, lessons: LESSONS } = siteConfig.terminology;
 
@@ -39,11 +41,17 @@ export default async function StudentCoursePage({ params }: Props) {
   // Not approved (yet): the public page shows their status and how to enroll.
   if (!course) redirect(isUuid(id) ? `/courses/${id}` : "/student/courses");
 
+  const { user } = await requireUser();
   const [lessons, teachers, times] = await Promise.all([
-    getLessonOutline(id),
+    getLessonOutline(id, user.id),
     getCourseTeachers(id),
     getCourseClassTimes(id),
   ]);
+  const done = lessons.filter((l) => l.done).length;
+  // The first unfinished lesson, or back to the start when all are done.
+  const resume = lessons.find((l) => !l.done) ?? lessons[0];
+  const resumeLabel =
+    done === 0 ? "Start" : done < lessons.length ? "Continue" : "Review";
   const hasAside = teachers.length > 0 || times.length > 0;
 
   return (
@@ -59,12 +67,12 @@ export default async function StudentCoursePage({ params }: Props) {
         title={course.title}
         description={course.description}
         action={
-          lessons.length > 0 && (
+          resume && (
             <Button
               size="lg"
-              render={<Link href={`/student/courses/${id}/lessons/${lessons[0].id}`} />}
+              render={<Link href={`/student/courses/${id}/lessons/${resume.id}`} />}
             >
-              Start
+              {resumeLabel}
               <ArrowRight className="size-4" />
             </Button>
           )
@@ -79,6 +87,9 @@ export default async function StudentCoursePage({ params }: Props) {
             <CardTitle className="font-semibold">
               <h2>{LESSONS}</h2>
             </CardTitle>
+            {lessons.length > 0 && (
+              <LessonProgress done={done} total={lessons.length} className="mt-2" />
+            )}
           </CardHeader>
           <CardContent className="p-0">
             {lessons.length === 0 ? (
@@ -95,8 +106,22 @@ export default async function StudentCoursePage({ params }: Props) {
                       href={`/student/courses/${id}/lessons/${lesson.id}`}
                       className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
-                        {i + 1}
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                          lesson.done
+                            ? "bg-success text-success-foreground"
+                            : "bg-primary/10 text-primary",
+                        )}
+                      >
+                        {lesson.done ? (
+                          <>
+                            <Check className="size-4" aria-hidden />
+                            <span className="sr-only">Done:</span>
+                          </>
+                        ) : (
+                          i + 1
+                        )}
                       </span>
                       <span className="min-w-0 flex-1 break-words font-medium">
                         {lesson.title}

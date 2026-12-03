@@ -1,10 +1,12 @@
 import { cache } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
+import { LessonDoneButton } from "@/components/lessons/lesson-done-button";
 import { LessonBody } from "@/components/lessons/lesson-body";
+import { LessonProgress } from "@/components/lessons/lesson-progress";
 import { getYouTubeEmbedUrl, parseHttpUrl } from "@/components/lessons/youtube";
 import { siteConfig } from "@/config/site";
 import {
@@ -48,8 +50,10 @@ export default async function StudentLessonPage({ params }: Props) {
   if (!course) redirect(isUuid(id) ? `/courses/${id}` : "/student/courses");
   if (!lesson) notFound();
 
-  const outline = await getLessonOutline(id);
+  const { user } = await requireUser();
+  const outline = await getLessonOutline(id, user.id);
   const index = outline.findIndex((l) => l.id === lesson.id);
+  const done = outline[index]?.done ?? false;
   const previous = outline[index - 1];
   const next = outline[index + 1];
   const href = (l: { id: string }) => `/student/courses/${id}/lessons/${l.id}`;
@@ -119,6 +123,8 @@ export default async function StudentLessonPage({ params }: Props) {
             )
           )}
 
+          <LessonDoneButton key={lesson.id} lessonId={lesson.id} done={done} />
+
           <nav
             aria-label={`Previous and next ${LESSON.toLowerCase()}`}
             className="grid gap-3 border-t pt-6 sm:grid-cols-2"
@@ -133,7 +139,12 @@ export default async function StudentLessonPage({ params }: Props) {
         </article>
 
         <nav aria-label={LESSONS} className="hidden xl:block">
-          <p className="mb-3 text-sm font-semibold">{LESSONS}</p>
+          <p className="mb-2 text-sm font-semibold">{LESSONS}</p>
+          <LessonProgress
+            done={outline.filter((l) => l.done).length}
+            total={outline.length}
+            className="mb-4"
+          />
           <ol className="space-y-1 text-sm">
             {outline.map((l, i) => (
               <li key={l.id}>
@@ -148,7 +159,13 @@ export default async function StudentLessonPage({ params }: Props) {
                   )}
                 >
                   <span className="tabular-nums">{i + 1}</span>
-                  <span className="min-w-0 break-words">{l.title}</span>
+                  <span className="min-w-0 flex-1 break-words">{l.title}</span>
+                  {l.done && (
+                    <span className="mt-0.5 shrink-0 text-success">
+                      <Check className="size-4" aria-hidden />
+                      <span className="sr-only">(done)</span>
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}

@@ -17,6 +17,8 @@ export const metadata = { title: "Student dashboard" };
 
 const LATEST_GRADES = 5;
 const courses = siteConfig.terminology.courses.toLowerCase();
+const lesson = siteConfig.terminology.lesson.toLowerCase();
+const lessons = siteConfig.terminology.lessons.toLowerCase();
 
 export default async function StudentOverviewPage() {
   const { user, profile } = await requireUser();
@@ -107,7 +109,15 @@ export default async function StudentOverviewPage() {
                     <div className="min-w-0">
                       <p className="truncate font-medium">{c.title}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {c.teacherName ? `${c.code} · ${c.teacherName}` : c.code}
+                        {[
+                          c.code,
+                          c.teacherName,
+                          c.status === "approved" &&
+                            c.lessonsTotal &&
+                            `${c.lessonsDone ?? 0} of ${plural(c.lessonsTotal, lesson, lessons)} done`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </div>
                     <Badge variant={c.status === "approved" ? "success" : "warning"}>

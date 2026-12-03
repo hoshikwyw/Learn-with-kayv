@@ -197,6 +197,29 @@ export const lessons = pgTable(
 );
 
 /**
+ * A student marked a lesson as done. One row per pair; undoing deletes it.
+ * Rows outlive an enrollment, so a student who rejoins keeps their progress.
+ */
+export const lessonCompletions = pgTable(
+  "lesson_completions",
+  {
+    student_id: uuid("student_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    lesson_id: uuid("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    completed_at: timestamp("completed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.student_id, t.lesson_id] }),
+    index("lesson_completions_lesson_idx").on(t.lesson_id),
+  ],
+);
+
+/**
  * When a course meets each week. Wall-clock times with no time zone: see
  * `src/lib/timetable.ts`. (Not named "sessions": that is the auth table.)
  */

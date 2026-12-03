@@ -6,6 +6,7 @@ import {
   courses,
   courseTeachers,
   grades,
+  lessonCompletions,
   lessons,
   profiles,
   studentEnrollments,
@@ -126,6 +127,23 @@ export async function getTeacherTotals(teacherId: string) {
 
 /** Approved and pending courses for this student, approved first. */
 export function getStudentCourses(studentId: string) {
+  const progress = db
+    .select({
+      course_id: lessons.course_id,
+      total: count(lessons.id).as("lessons_total"),
+      done: count(lessonCompletions.lesson_id).as("lessons_done"),
+    })
+    .from(lessons)
+    .leftJoin(
+      lessonCompletions,
+      and(
+        eq(lessonCompletions.lesson_id, lessons.id),
+        eq(lessonCompletions.student_id, studentId),
+      ),
+    )
+    .groupBy(lessons.course_id)
+    .as("progress");
+
   return db
     .select({
       id: courses.id,
@@ -133,9 +151,12 @@ export function getStudentCourses(studentId: string) {
       title: courses.title,
       status: studentEnrollments.status,
       teacherName: profiles.full_name,
+      lessonsTotal: progress.total,
+      lessonsDone: progress.done,
     })
     .from(studentEnrollments)
     .innerJoin(courses, eq(courses.id, studentEnrollments.course_id))
+    .leftJoin(progress, eq(progress.course_id, courses.id))
     .leftJoin(
       courseTeachers,
       and(

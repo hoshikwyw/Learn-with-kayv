@@ -46,7 +46,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 
 ### Student dashboard (`/student`)
 - Browse courses and request enrollment
-- Read lessons and watch their videos in approved courses
+- Read lessons and watch their videos in approved courses, and mark them as done
 - See the week's classes for approved courses
 - View personal grades per course
 

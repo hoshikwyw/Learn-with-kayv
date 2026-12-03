@@ -5,6 +5,7 @@ import { db } from "@/db";
 import {
   courses,
   courseTeachers,
+  lessonCompletions,
   lessons,
   profiles,
   studentEnrollments,
@@ -145,18 +146,33 @@ export async function getApprovedCourse(studentId: string, courseId: string) {
   return course ?? null;
 }
 
-/** A course's lesson titles in display order, without the content. */
-export async function getLessonOutline(courseId: string) {
+/**
+ * A course's lesson titles in display order, without the content, each
+ * flagged with whether `studentId` has marked it done.
+ */
+export async function getLessonOutline(courseId: string, studentId: string) {
   const rows = await db
     .select({
       id: lessons.id,
       title: lessons.title,
       video_url: lessons.video_url,
+      completed_at: lessonCompletions.completed_at,
     })
     .from(lessons)
+    .leftJoin(
+      lessonCompletions,
+      and(
+        eq(lessonCompletions.lesson_id, lessons.id),
+        eq(lessonCompletions.student_id, studentId),
+      ),
+    )
     .where(eq(lessons.course_id, courseId))
     .orderBy(asc(lessons.display_order), asc(lessons.created_at));
-  return rows.map(({ video_url, ...l }) => ({ ...l, hasVideo: parseHttpUrl(video_url) !== null }));
+  return rows.map(({ video_url, completed_at, ...l }) => ({
+    ...l,
+    hasVideo: parseHttpUrl(video_url) !== null,
+    done: completed_at !== null,
+  }));
 }
 
 /** One lesson, only if it belongs to `courseId`. */

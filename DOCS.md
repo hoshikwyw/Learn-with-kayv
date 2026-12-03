@@ -114,6 +114,21 @@ Many-to-many between courses and teachers. One and only one `main` teacher per c
 
 ---
 
+#### `lesson_completions`
+A student marked a lesson as done. Undoing it deletes the row.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `student_id` | UUID FK → profiles | Cascade delete |
+| `lesson_id` | UUID FK → lessons | Cascade delete |
+| `completed_at` | timestamptz | |
+
+**Constraints:** `PRIMARY KEY (student_id, lesson_id)`
+
+**Access:** A student reads and writes their own, for lessons of courses they are approved into (`setLessonDoneAction`). Rows outlive the enrollment.
+
+---
+
 #### `class_times`
 When a course meets each week. Plain wall-clock times with no time zone.
 
@@ -443,6 +458,7 @@ All mutations use Next.js `"use server"` functions — no separate API routes.
 | `teacher/grades/actions.ts` | `addGradeAction` |
 | `src/lib/actions/enrollment.ts` | `enrollAction`, `unenrollAction` (shared by public + student pages) |
 | `profile/actions.ts` | `updateProfileAction` |
+| `lib/actions/progress.ts` | `setLessonDoneAction` |
 | `components/lessons/actions.ts` | `createLessonAction`, `updateLessonAction`, `deleteLessonAction`, `moveLessonAction` |
 
 ---
