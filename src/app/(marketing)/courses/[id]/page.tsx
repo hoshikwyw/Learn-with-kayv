@@ -3,16 +3,14 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { cache } from "react";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  courses,
   courseTeachers,
   lessons as lessonsTable,
   profiles,
 } from "@/db/schema";
-import { getEnrollmentStatuses } from "@/db/queries/courses";
+import { getEnrollmentStatuses, getPublicCourse } from "@/db/queries/courses";
 import { getCourseClassTimes } from "@/db/queries/timetable";
 import { isUuid } from "@/lib/ids";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
@@ -21,24 +19,9 @@ import { CourseCover } from "@/components/courses/course-cover";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import { initials } from "@/lib/format";
 import { courseColorStyle } from "@/lib/course-color";
+import { pageMetadata, summarize } from "@/lib/page-metadata";
+import { SHARE_SIZE } from "@/lib/share-image";
 import { ROLE_LABEL, siteConfig } from "@/config/site";
-
-/** Deduped across generateMetadata and the page within one request. */
-const getCourse = cache(async (id: string) => {
-  if (!isUuid(id)) return null;
-  const [course] = await db
-    .select({
-      id: courses.id,
-      code: courses.code,
-      title: courses.title,
-      description: courses.description,
-      image_url: courses.image_url,
-    })
-    .from(courses)
-    .where(eq(courses.id, id))
-    .limit(1);
-  return course ?? null;
-});
 
 export async function generateMetadata({
   params,
@@ -46,8 +29,27 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const course = await getCourse(id);
-  return { title: course?.title ?? "Course" };
+  const course = await getPublicCourse(id);
+  if (!course) return { title: siteConfig.terminology.course };
+  return pageMetadata({
+    title: course.title,
+    description: course.description?.trim()
+      ? summarize(course.description)
+      : `${course.code} at ${siteConfig.name}. See who teaches it and when it meets.`,
+    path: `/courses/${course.id}`,
+    image: course.image_url
+      ? {
+          // Through the image optimiser: the original can be 4 MB, which some
+          // apps refuse to show.
+          url: `/_next/image?url=${encodeURIComponent(course.image_url)}&w=1200&q=75`,
+          alt: course.title,
+        }
+      : {
+          url: `/courses/${course.id}/preview.png`,
+          ...SHARE_SIZE,
+          alt: course.title,
+        },
+  });
 }
 
 export default async function PublicCourseDetailPage({
@@ -61,7 +63,7 @@ export default async function PublicCourseDetailPage({
   const isStudent = profile?.role === "student";
 
   const [course, lessons, teacherRows, enrollmentStatus, classTimes] = await Promise.all([
-    getCourse(id),
+    getPublicCourse(id),
     // Lesson outline is for signed-in users only, as under the old RLS policy.
     user && isUuid(id)
       ? db

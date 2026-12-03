@@ -22,9 +22,14 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
+/** A course's hue, in OKLCH degrees. */
+export function courseHue(code: string): number {
+  return HUES[hash(code) % HUES.length];
+}
+
 /** Spread onto an element that also has the `course-color` class. */
 export function courseColorStyle(code: string): React.CSSProperties {
-  return { "--course-h": HUES[hash(code) % HUES.length] } as React.CSSProperties;
+  return { "--course-h": courseHue(code) } as React.CSSProperties;
 }
 
 /** A repeatable stream of numbers in [0, 1) for drawing a course's cover. */

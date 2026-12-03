@@ -236,6 +236,23 @@ update profiles set role = 'teacher' where email = 'someone@school.edu';
 
 Every course gets its own colour and generated cover, worked out from its code, so nothing needs uploading. A course photo, when there is one, replaces the cover. Changing a course code changes both. See `src/lib/course-color.ts`; the shades are `.course-color` in `src/app/globals.css`.
 
+## Link previews and search
+
+Every public page sets its title, description and picture with `pageMetadata`
+(`src/lib/page-metadata.ts`). The pictures are drawn on request: `/preview.png`
+for the site, with the headline from Site content, and
+`/courses/[id]/preview.png` for a course without a photo. They can only spell
+Latin letters, so a Burmese title shows the course code instead.
+
+- The tab icon and the pictures follow `siteConfig.icon` and the colour preset.
+  If you edit the colour knobs in `globals.css`, repeat them in
+  `src/lib/share-colors.ts`.
+- `/sitemap.xml` lists the homepage and every course. Hand it to Google in
+  [Search Console](https://search.google.com/search-console); see
+  `GOOGLE_SITE_VERIFICATION` in `.env.example`.
+- Apps remember an old preview. Refresh Facebook's and Messenger's with the
+  [Sharing Debugger](https://developers.facebook.com/tools/debug/).
+
 ## Error pages
 
 `error.tsx` and `not-found.tsx` exist at the root and in each section, so the

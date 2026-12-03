@@ -16,9 +16,10 @@ import {
 } from "@/db/schema";
 import { getCourseCatalog } from "@/db/queries/courses";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
-import { asHero, asIdList, getSettings } from "@/lib/site-settings";
+import { asHero, asIdList, getSetting, getSettings } from "@/lib/site-settings";
 import { ABOUT_ICONS, aboutIconKey } from "@/lib/about-icons";
 import { isUuid } from "@/lib/ids";
+import { pageMetadata, summarize } from "@/lib/page-metadata";
 import { ROLE_HOME } from "@/types/db";
 import { formatDate, initials } from "@/lib/format";
 import { BrandArt } from "@/components/courses/course-art";
@@ -26,6 +27,15 @@ import { AppPreview } from "@/components/marketing/app-preview";
 import { CourseCard } from "@/components/courses/course-card";
 import { SectionHeader } from "@/components/marketing/section-header";
 import { ROLE_LABEL, siteConfig } from "@/config/site";
+
+export async function generateMetadata() {
+  const hero = asHero(await getSetting("hero"));
+  return pageMetadata({
+    heading: hero.title,
+    description: summarize(hero.subtitle),
+    path: "/",
+  });
+}
 
 export default async function LandingPage() {
   // 1 round-trip for ALL three site_settings keys instead of 3 separate calls.

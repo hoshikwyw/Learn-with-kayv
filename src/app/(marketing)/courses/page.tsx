@@ -8,8 +8,17 @@ import { CourseCard } from "@/components/courses/course-card";
 import type { EnrollmentStatus } from "@/types/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { siteConfig } from "@/config/site";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = { title: siteConfig.terminology.courses };
+const COURSE = siteConfig.terminology.course.toLowerCase();
+const INTRO = `See what each ${COURSE} covers, who teaches it and when it meets, then ask to join.`;
+
+export const metadata = pageMetadata({
+  title: siteConfig.terminology.courses,
+  heading: `${siteConfig.terminology.courses} at ${siteConfig.name}`,
+  description: INTRO,
+  path: "/courses",
+});
 
 export default async function PublicCoursesPage() {
   const { user, profile } = await getCurrentUserAndProfile();
@@ -51,8 +60,7 @@ export default async function PublicCoursesPage() {
             All {courses.toLowerCase()}
           </h1>
           <p className="mt-4 max-w-2xl text-pretty text-lg text-muted-foreground">
-            See what each {course.toLowerCase()} covers, who teaches it and when
-            it meets, then ask to join.
+            {INTRO}
           </p>
         </div>
       </header>

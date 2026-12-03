@@ -3,7 +3,10 @@ import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { ROLE_LABEL, siteConfig } from "@/config/site";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false },
+};
 
 export default async function LoginPage({
   searchParams,

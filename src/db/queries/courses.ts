@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -108,6 +109,23 @@ export async function getEnrollmentStatuses(
     .where(eq(studentEnrollments.student_id, studentId));
   return new Map(rows.map((r) => [r.course_id, r.status]));
 }
+
+/** What anyone may see of a course. Asked for once per request. */
+export const getPublicCourse = cache(async (id: string) => {
+  if (!isUuid(id)) return null;
+  const [course] = await db
+    .select({
+      id: courses.id,
+      code: courses.code,
+      title: courses.title,
+      description: courses.description,
+      image_url: courses.image_url,
+    })
+    .from(courses)
+    .where(eq(courses.id, id))
+    .limit(1);
+  return course ?? null;
+});
 
 /** For a page's browser-tab title; null when there is no such course. */
 export async function getCourseTitle(courseId: string): Promise<string | null> {

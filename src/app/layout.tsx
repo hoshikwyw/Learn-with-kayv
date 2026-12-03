@@ -7,16 +7,21 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { TransitionNudge } from "@/components/layout/transition-nudge";
 import { ToastFromSearchParams } from "@/components/toast/toast-from-search-params";
 import { siteConfig } from "@/config/site";
+import { pageMetadata, siteUrl } from "@/lib/page-metadata";
 import { fontVariables } from "@/config/fonts";
 import NextTopLoader from "nextjs-toploader";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
+  ...pageMetadata({ description: siteConfig.description, path: "/" }),
+  // Each public page sets its own; the rest have no public address.
+  alternates: undefined,
+  metadataBase: new URL(siteUrl()),
   title: {
     default: siteConfig.name,
     template: `%s | ${siteConfig.name}`,
   },
-  description: siteConfig.description,
+  // Google Search Console → Settings → Ownership verification → HTML tag.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 };
 
 export default function RootLayout({
