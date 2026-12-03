@@ -54,7 +54,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
 
   return (
     <form action={formAction} className="space-y-4">
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="grade-course">Course</Label>
         <Select
           name="course_id"
@@ -79,7 +79,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
         </Select>
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="grade-student">Student</Label>
         <Select
           name="student_id"
@@ -129,7 +129,7 @@ export function GradeForm({ courses }: { courses: GradeFormCourse[] }) {
         />
       </div>
 
-      <Button type="submit" disabled={pending || !studentId}>
+      <Button type="submit" size="lg" disabled={pending || !studentId}>
         {pending ? "Saving…" : "Save grade"}
       </Button>
     </form>

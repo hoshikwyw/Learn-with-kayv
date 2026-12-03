@@ -1,20 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  Calendar,
-  ClipboardList,
-  Clock,
-  GraduationCap,
-  LayoutDashboard,
-  Newspaper,
-  School,
-  Sparkles,
-  Star,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Avatar,
@@ -31,6 +17,7 @@ import {
 import { getCourseCatalog } from "@/db/queries/courses";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { asHero, asIdList, getSettings } from "@/lib/site-settings";
+import { ABOUT_ICONS, aboutIconKey } from "@/lib/about-icons";
 import { isUuid } from "@/lib/ids";
 import { ROLE_HOME } from "@/types/db";
 import { formatDate, initials } from "@/lib/format";
@@ -39,21 +26,6 @@ import { AppPreview } from "@/components/marketing/app-preview";
 import { CourseCard } from "@/components/courses/course-card";
 import { SectionHeader } from "@/components/marketing/section-header";
 import { ROLE_LABEL, siteConfig } from "@/config/site";
-
-// Icons available to the About-items "icon" field. Keep this list in sync
-// with what the admin can pick from (or accept as a string).
-const ICON_MAP: Record<string, LucideIcon> = {
-  BookOpen,
-  Users,
-  Newspaper,
-  GraduationCap,
-  ClipboardList,
-  Calendar,
-  School,
-  Sparkles,
-  Star,
-  Clock,
-};
 
 export default async function LandingPage() {
   // 1 round-trip for ALL three site_settings keys instead of 3 separate calls.
@@ -195,7 +167,7 @@ export default async function LandingPage() {
             </h2>
             <ul className="divide-y divide-border border-y">
               {aboutItems.map((item) => {
-                const Icon = ICON_MAP[item.icon] ?? Sparkles;
+                const { icon: Icon } = ABOUT_ICONS[aboutIconKey(item.icon)];
                 return (
                   <li key={item.id} className="flex gap-5 py-7">
                     <Icon

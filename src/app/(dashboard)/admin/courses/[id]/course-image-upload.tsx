@@ -3,14 +3,12 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import Image from "next/image";
-import { Upload } from "lucide-react";
 import { CourseArt } from "@/components/courses/course-art";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { ImageButton } from "@/components/ui/image-button";
 import { uploadCourseImageAction } from "./actions";
-import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
+import { imageHint } from "@/config/uploads";
 import { pickImage } from "@/lib/pick-image";
-import { cn } from "@/lib/utils";
 
 export function CourseImageUpload({
   courseId,
@@ -70,22 +68,9 @@ export function CourseImageUpload({
       </div>
 
       <div className="flex items-center gap-2">
-        <Label
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "relative cursor-pointer has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
-          )}
-        >
-          <Upload className="size-4" />
+        <ImageButton name="image" onChange={handleFileChange}>
           {previewUrl ? "Change photo" : initialImageUrl ? "Replace photo" : "Upload photo"}
-          <input
-            name="image"
-            type="file"
-            accept={IMAGE_ACCEPT}
-            className="sr-only"
-            onChange={handleFileChange}
-          />
-        </Label>
+        </ImageButton>
         {previewUrl && (
           <Button type="submit" disabled={pending}>
             {pending ? "Uploading..." : "Save"}

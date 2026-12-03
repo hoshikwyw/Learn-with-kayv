@@ -92,40 +92,6 @@ export function StatGridSkeleton({
   );
 }
 
-/** A bordered table: header row plus body rows, all evenly divided. */
-export function TableSkeleton({
-  columns,
-  rows = 6,
-}: {
-  columns: number;
-  rows?: number;
-}) {
-  const gridStyle = {
-    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-  };
-
-  return (
-    <div className="surface overflow-hidden">
-      <div className="grid gap-4 border-b px-4 py-3" style={gridStyle}>
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton key={i} className="h-4 w-20" />
-        ))}
-      </div>
-      {Array.from({ length: rows }).map((_, r) => (
-        <div
-          key={r}
-          className="grid gap-4 border-b px-4 py-4 last:border-0"
-          style={gridStyle}
-        >
-          {Array.from({ length: columns }).map((_, c) => (
-            <Skeleton key={c} className="h-4 w-full max-w-32" />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * A bordered list of rows — an avatar or icon, a couple of text lines, and
  * an optional control on the right.

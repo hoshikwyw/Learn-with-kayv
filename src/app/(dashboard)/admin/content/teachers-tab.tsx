@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { ArrowDown, ArrowUp, Plus, RefreshCw, X } from "lucide-react";
+import { Pencil, RefreshCw } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Textarea } from "@/components/ui/textarea";
+import { displayName, initials } from "@/lib/format";
 import {
   addFeaturedTeacherAction,
   moveFeaturedTeacherAction,
@@ -15,7 +17,8 @@ import {
   syncFeaturedTeacherFromProfileAction,
   updateFeaturedTeacherAction,
 } from "./actions";
-import { displayName, initials } from "@/lib/format";
+import { PickedLists } from "./picked-lists";
+import { MoveButtons, RemoveButton, ShowButton } from "./row-controls";
 
 export type FeaturedTeacher = {
   id: string;
@@ -33,6 +36,8 @@ export type AvailableTeacher = {
   avatar_url: string | null;
 };
 
+const MAX = 5;
+
 export function TeachersTab({
   featured,
   available,
@@ -41,69 +46,38 @@ export function TeachersTab({
   available: AvailableTeacher[];
 }) {
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            Featured on landing ({featured.length}/5)
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Card shows avatar + name + bio. Bio is editable here only.
-          </p>
-        </div>
-
-        {featured.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            None featured yet — pick from the list below.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {featured.map((t, idx) => (
-              <FeaturedTeacherRow
-                key={t.id}
-                teacher={t}
-                isFirst={idx === 0}
-                isLast={idx === featured.length - 1}
-              />
-            ))}
+    <PickedLists
+      max={MAX}
+      emptyText="Nobody picked, so the homepage has no teachers section."
+      shown={featured.map((t, i) => (
+        <FeaturedTeacherRow
+          key={t.id}
+          teacher={t}
+          isFirst={i === 0}
+          isLast={i === featured.length - 1}
+        />
+      ))}
+      restEmptyText="No other teachers."
+      rest={available.map((t) => (
+        <li key={t.id} className="flex items-center gap-4 px-5 py-3.5">
+          <Avatar className="size-10">
+            {t.avatar_url && <AvatarImage src={t.avatar_url} alt="" />}
+            <AvatarFallback>{initials(displayName(t))}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium">{displayName(t)}</p>
+            <p className="truncate text-xs text-muted-foreground">{t.email}</p>
           </div>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">Available teachers</h2>
-          <p className="text-sm text-muted-foreground">
-            Teachers from /admin/users. Click + to feature.
-          </p>
-        </div>
-
-        {available.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No more teachers to feature.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {available.map((t) => (
-              <li
-                key={t.id}
-                className="flex items-center gap-3 rounded-lg border p-3"
-              >
-                <Avatar className="size-9">
-                  {t.avatar_url && <AvatarImage src={t.avatar_url} alt={t.email} />}
-                  <AvatarFallback>{initials(displayName(t))}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <p className="font-medium">{t.full_name ?? "—"}</p>
-                  <p className="text-xs text-muted-foreground">{t.email}</p>
-                </div>
-                <FeatureTeacherButton profileId={t.id} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+          <ShowButton
+            id={t.id}
+            name={displayName(t)}
+            field="profile_id"
+            action={addFeaturedTeacherAction}
+            full={featured.length >= MAX}
+          />
+        </li>
+      ))}
+    />
   );
 }
 
@@ -129,127 +103,83 @@ function FeaturedTeacherRow({
     } else if (state.error) toast.error(state.error);
   }, [state]);
 
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="flex items-start gap-4">
-        <Avatar className="size-12">
-          {teacher.avatar_url && (
-            <AvatarImage src={teacher.avatar_url} alt={teacher.full_name} />
-          )}
-          <AvatarFallback>{initials(teacher.full_name)}</AvatarFallback>
-        </Avatar>
+  const name = teacher.full_name;
 
-        {editing ? (
-          <form action={formAction} className="flex-1 space-y-3">
-            <input type="hidden" name="id" value={teacher.id} />
-            <div className="space-y-1">
-              <Label htmlFor={`name-${teacher.id}`}>Display name</Label>
-              <Input
-                id={`name-${teacher.id}`}
-                name="full_name"
-                defaultValue={teacher.full_name}
-                required
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor={`bio-${teacher.id}`}>Bio</Label>
-              <Textarea
-                id={`bio-${teacher.id}`}
-                name="bio"
-                defaultValue={teacher.bio}
-                rows={3}
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={pending}>
-                {pending ? "Saving..." : "Save"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setEditing(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="flex-1">
-            <p className="font-medium">{teacher.full_name}</p>
-            <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">
-              {teacher.bio || (
-                <span className="italic">No bio yet — click Edit to add one.</span>
-              )}
+  return (
+    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4 sm:flex-nowrap">
+      <Avatar className="size-12">
+        {teacher.avatar_url && <AvatarImage src={teacher.avatar_url} alt="" />}
+        <AvatarFallback>{initials(name)}</AvatarFallback>
+      </Avatar>
+
+      {editing ? (
+        <form action={formAction} className="min-w-0 max-w-xl flex-1 space-y-4">
+          <input type="hidden" name="id" value={teacher.id} />
+          <div className="space-y-1.5">
+            <Label htmlFor={`name-${teacher.id}`}>Name on the homepage</Label>
+            <Input
+              id={`name-${teacher.id}`}
+              name="full_name"
+              defaultValue={name}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`bio-${teacher.id}`}>About them</Label>
+            <Textarea id={`bio-${teacher.id}`} name="bio" defaultValue={teacher.bio} />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
+            </Button>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="min-w-0 flex-1 basis-40">
+            <p className="break-words font-medium">{name || "No name"}</p>
+            <p className="mt-0.5 whitespace-pre-wrap break-words text-muted-foreground">
+              {teacher.bio || "Nothing written about them yet."}
             </p>
           </div>
-        )}
-
-        {!editing && (
-          <div className="flex shrink-0 gap-1">
-            <form action={moveFeaturedTeacherAction}>
-              <input type="hidden" name="id" value={teacher.id} />
-              <input type="hidden" name="direction" value="up" />
-              <Button type="submit" size="icon-sm" aria-label={`Move ${teacher.full_name} up`} variant="ghost" disabled={isFirst}>
-                <ArrowUp className="size-4" />
-              </Button>
-            </form>
-            <form action={moveFeaturedTeacherAction}>
-              <input type="hidden" name="id" value={teacher.id} />
-              <input type="hidden" name="direction" value="down" />
-              <Button type="submit" size="icon-sm" aria-label={`Move ${teacher.full_name} down`} variant="ghost" disabled={isLast}>
-                <ArrowDown className="size-4" />
-              </Button>
-            </form>
-            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-              Edit
+          <div className="ml-auto flex shrink-0">
+            <MoveButtons
+              id={teacher.id}
+              name={name}
+              action={moveFeaturedTeacherAction}
+              isFirst={isFirst}
+              isLast={isLast}
+            />
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Edit ${name}`}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil className="size-4" />
             </Button>
             <form action={syncFeaturedTeacherFromProfileAction}>
               <input type="hidden" name="id" value={teacher.id} />
-              <Button
-                type="submit"
+              <SubmitButton
                 size="icon-sm"
-                aria-label={`Refresh ${teacher.full_name} from profile`}
                 variant="ghost"
-                title="Refresh name and avatar from profile"
+                aria-label={`Use the name and photo from ${name}'s profile`}
+                title="Use the name and photo from their profile"
               >
                 <RefreshCw className="size-4" />
-              </Button>
+              </SubmitButton>
             </form>
-            <form action={removeFeaturedTeacherAction}>
-              <input type="hidden" name="id" value={teacher.id} />
-              <Button type="submit" size="icon-sm" aria-label={`Remove ${teacher.full_name}`} variant="ghost">
-                <X className="size-4" />
-              </Button>
-            </form>
+            <RemoveButton
+              id={teacher.id}
+              name={name}
+              action={removeFeaturedTeacherAction}
+            />
           </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function FeatureTeacherButton({ profileId }: { profileId: string }) {
-  const [pending, startTransition] = useTransition();
-  function handleClick() {
-    const fd = new FormData();
-    fd.append("profile_id", profileId);
-    startTransition(async () => {
-      const result = await addFeaturedTeacherAction(fd);
-      if (result?.error) toast.error(result.error);
-      else if (result?.success) toast.success(result.success);
-    });
-  }
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      onClick={handleClick}
-      disabled={pending}
-    >
-      <Plus className="size-4" />
-      Feature
-    </Button>
+        </>
+      )}
+    </li>
   );
 }

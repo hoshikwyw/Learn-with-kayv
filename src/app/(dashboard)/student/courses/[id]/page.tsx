@@ -2,6 +2,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, FileText, PlayCircle } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import {
 } from "@/db/queries/courses";
 import { getCourseClassTimes } from "@/db/queries/timetable";
 import { requireUser } from "@/lib/auth/guards";
+import { initials } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
 import { cn } from "@/lib/utils";
 
@@ -167,14 +169,20 @@ export default async function StudentCoursePage({ params }: Props) {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-2">
+                  <ul className="space-y-3">
                     {teachers.map((t) => (
-                      <li key={t.teacher_id}>
+                      <li key={t.teacher_id} className="flex items-center gap-3">
+                        <Avatar className="size-10">
+                          {t.avatar_url && <AvatarImage src={t.avatar_url} alt="" />}
+                          <AvatarFallback>{initials(t.full_name)}</AvatarFallback>
+                        </Avatar>
                         {/* Name only: staff email addresses stay private. */}
-                        <span className="block font-medium">{t.full_name ?? "—"}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {t.role === "main" ? "Main teacher" : "Assistant"}
-                        </span>
+                        <div className="min-w-0">
+                          <p className="break-words font-medium">{t.full_name ?? "—"}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t.role === "main" ? "Main teacher" : "Assistant"}
+                          </p>
+                        </div>
                       </li>
                     ))}
                   </ul>

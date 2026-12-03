@@ -12,12 +12,21 @@ import {
   getApprovedStudents,
   getCourseCompletions,
   getCourseLessons,
+  getCourseTitle,
 } from "@/db/queries/courses";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
 import { LessonsSection } from "@/components/lessons/lessons-section";
 import { EnrolledStudents } from "@/components/dashboard/enrolled-students";
 import { PageHeader } from "@/components/layout/page-header";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return { title: (await getCourseTitle((await params).id)) ?? "Course" };
+}
 
 export default async function TeacherCourseDetailPage({
   params,

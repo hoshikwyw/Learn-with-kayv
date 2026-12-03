@@ -1,7 +1,7 @@
 import { BookOpen, CheckCircle, Clock, GraduationCap, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { SectionCard } from "@/components/dashboard/section-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
@@ -105,13 +105,12 @@ export default async function AdminOverviewPage() {
                         p.courseId,
                       )}
                     >
-                      <Button
-                        type="submit"
+                      <SubmitButton
                         size="lg"
                         aria-label={`Approve ${name} for ${p.title}`}
                       >
                         Approve
-                      </Button>
+                      </SubmitButton>
                     </form>
                     <form
                       action={declineEnrollmentAction.bind(
@@ -120,14 +119,13 @@ export default async function AdminOverviewPage() {
                         p.courseId,
                       )}
                     >
-                      <Button
-                        type="submit"
+                      <SubmitButton
                         size="lg"
                         variant="outline"
                         aria-label={`Decline ${name} for ${p.title}`}
                       >
                         Decline
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </div>
                 </li>

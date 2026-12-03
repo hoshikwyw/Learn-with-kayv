@@ -26,9 +26,13 @@ export function TabNav<K extends string>({
           key={t.key}
           type="button"
           aria-current={active === t.key ? "true" : undefined}
-          onClick={() => onChange(t.key)}
+          onClick={(e) => {
+            onChange(t.key);
+            // A half-hidden tab slides fully into view.
+            e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }}
           className={cn(
-            "flex h-8 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors pointer-coarse:h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm sm:px-3.5 font-medium transition-colors pointer-coarse:h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             active === t.key
               ? "bg-card text-foreground shadow-sm"
               : "text-secondary-foreground/75 hover:text-secondary-foreground",

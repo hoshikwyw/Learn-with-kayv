@@ -45,7 +45,11 @@ export async function createNewsAction(
       imageValidation.file,
       imageValidation.ext,
     );
-    if (!result.ok) return { error: result.error };
+    if (!result.ok) {
+      // Take the item back, or trying again would add it twice.
+      await db.delete(newsItems).where(eq(newsItems.id, inserted.id));
+      return { error: result.error };
+    }
     await db
       .update(newsItems)
       .set({ image_url: result.publicUrl })

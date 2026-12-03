@@ -1,16 +1,9 @@
+import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { Newspaper } from "lucide-react";
 import { db } from "@/db";
 import { newsItems } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/guards";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { CreateNewsDialog } from "./create-news-dialog";
 import { NewsRow, type NewsItem } from "./news-row";
 import { PageHeader } from "@/components/layout/page-header";
@@ -38,10 +31,13 @@ export default async function AdminNewsPage() {
         title="News"
         description={
           <>
-            Manage news items. Pick which appear on the landing page from{" "}
-            <a className="underline hover:text-foreground" href="/admin/content">
+            Write it here, then pick what the homepage shows in{" "}
+            <Link
+              className="font-medium text-primary underline underline-offset-4"
+              href="/admin/content"
+            >
               Site content
-            </a>
+            </Link>
             .
           </>
         }
@@ -49,29 +45,15 @@ export default async function AdminNewsPage() {
       />
 
       <div className="surface overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-16">Image</TableHead>
-              <TableHead className="w-32">Date</TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead>Body</TableHead>
-              <TableHead className="w-32 text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        {list.length === 0 ? (
+          <EmptyState icon={Newspaper} title="No news yet." />
+        ) : (
+          <ul className="divide-y divide-border">
             {list.map((n) => (
               <NewsRow key={n.id} item={n} />
             ))}
-            {list.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} className="p-0">
-                  <EmptyState icon={Newspaper} title="No news yet. Add the first item." />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+          </ul>
+        )}
       </div>
     </>
   );

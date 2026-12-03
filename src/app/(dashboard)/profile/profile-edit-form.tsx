@@ -2,14 +2,14 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ImageButton } from "@/components/ui/image-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { updateProfileAction } from "./actions";
 import { initials } from "@/lib/format";
-import { IMAGE_ACCEPT, imageHint } from "@/config/uploads";
+import { imageHint } from "@/config/uploads";
 import { pickImage } from "@/lib/pick-image";
 
 export function ProfileEditForm({
@@ -59,23 +59,11 @@ export function ProfileEditForm({
           <AvatarFallback className="text-lg">{fallback}</AvatarFallback>
         </Avatar>
         <div className="space-y-2">
-          <Label
-            htmlFor="avatar"
-            className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted"
-          >
-            <Upload className="size-4" />
-            {previewUrl ? "Change image" : "Upload image"}
-          </Label>
-          <input
-            id="avatar"
-            name="avatar"
-            type="file"
-            accept={IMAGE_ACCEPT}
-            className="sr-only"
-            onChange={handleFileChange}
-          />
+          <ImageButton name="avatar" onChange={handleFileChange}>
+            {displayedAvatar ? "Change photo" : "Upload photo"}
+          </ImageButton>
           <p className="text-xs text-muted-foreground">
-            {imageHint("avatar")}
+            {previewUrl ? "Not saved yet." : `${imageHint("avatar")}.`}
           </p>
         </div>
       </div>

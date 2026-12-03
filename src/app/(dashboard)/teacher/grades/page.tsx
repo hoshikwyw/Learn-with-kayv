@@ -13,21 +13,8 @@ import { requireRole } from "@/lib/auth/guards";
 import { displayName, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { CourseTile } from "@/components/courses/course-tile";
+import { Panel } from "@/components/dashboard/panel";
 import { GradeForm, type GradeFormCourse } from "./grade-form";
 
 export const metadata = { title: "Grades" };
@@ -103,69 +90,52 @@ export default async function TeacherGradesPage() {
     <>
       <PageHeader
         title="Grades"
-        description="Record scores for students approved into your courses."
+        description="Record scores for the students in your courses."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr]">
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>New grade</CardTitle>
-            <CardDescription>
-              Only courses you are assigned to are listed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {myCourses.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                You aren&apos;t assigned to any courses yet. An admin can assign
-                you from the course page.
-              </p>
-            ) : (
-              <GradeForm courses={myCourses} />
-            )}
-          </CardContent>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        <Panel title="New grade">
+          {myCourses.length === 0 ? (
+            <p className="text-muted-foreground">
+              You aren&apos;t assigned to any courses yet. An admin can assign
+              you from the course page.
+            </p>
+          ) : (
+            <GradeForm courses={myCourses} />
+          )}
+        </Panel>
 
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>Recently entered</CardTitle>
-            <CardDescription>
-              The last {RECENT_LIMIT} grades you recorded.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            {recent.length === 0 ? (
-              <EmptyState icon={ClipboardList} title="No grades recorded yet." />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-6">Student</TableHead>
-                    <TableHead>Course</TableHead>
-                    <TableHead className="text-right">Score</TableHead>
-                    <TableHead className="pr-6 text-right">Recorded</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recent.map((g) => (
-                    <TableRow key={g.id}>
-                      <TableCell className="pl-6 font-medium">
-                        {displayName({ full_name: g.studentName, email: g.studentEmail })}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{g.code}</TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">
-                        {g.score}
-                      </TableCell>
-                      <TableCell className="pr-6 text-right text-muted-foreground">
-                        {formatDate(g.created_at)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+        <Panel
+          title="Recently entered"
+          description={`Your last ${RECENT_LIMIT} grades.`}
+          flush
+        >
+          {recent.length === 0 ? (
+            <EmptyState icon={ClipboardList} title="No grades recorded yet." />
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map((g) => (
+                <li key={g.id} className="flex items-center gap-4 px-5 py-3.5">
+                  <CourseTile code={g.code} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">
+                      {displayName({
+                        full_name: g.studentName,
+                        email: g.studentEmail,
+                      })}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {g.code} · {formatDate(g.created_at)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-lg font-semibold tabular-nums">
+                    {g.score}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
     </>
   );

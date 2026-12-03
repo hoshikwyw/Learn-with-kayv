@@ -12,6 +12,7 @@ import {
   getCourseCompletions,
   getCourseLessons,
   getCourseTeachers,
+  getCourseTitle,
 } from "@/db/queries/courses";
 import { getCourseClassTimes } from "@/db/queries/timetable";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -24,6 +25,14 @@ import { TeacherAssignment } from "./teacher-assignment";
 import { EnrolledStudents } from "@/components/dashboard/enrolled-students";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return { title: (await getCourseTitle((await params).id)) ?? "Course" };
+}
 
 export default async function CourseDetailPage({
   params,

@@ -10,6 +10,7 @@ import {
   profiles,
   studentEnrollments,
 } from "@/db/schema";
+import { isUuid } from "@/lib/ids";
 import { parseHttpUrl } from "@/components/lessons/youtube";
 import type { Lesson } from "@/components/lessons/lesson-row";
 import type {
@@ -106,6 +107,17 @@ export async function getEnrollmentStatuses(
     .from(studentEnrollments)
     .where(eq(studentEnrollments.student_id, studentId));
   return new Map(rows.map((r) => [r.course_id, r.status]));
+}
+
+/** For a page's browser-tab title; null when there is no such course. */
+export async function getCourseTitle(courseId: string): Promise<string | null> {
+  if (!isUuid(courseId)) return null;
+  const [course] = await db
+    .select({ title: courses.title })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  return course?.title ?? null;
 }
 
 /** Teachers assigned to `courseId`, main first. */

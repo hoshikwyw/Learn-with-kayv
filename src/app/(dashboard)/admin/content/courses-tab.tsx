@@ -1,16 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useTransition } from "react";
-import toast from "react-hot-toast";
-import { ArrowDown, ArrowUp, ExternalLink, Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { CourseTile } from "@/components/courses/course-tile";
 import {
   addFeaturedCourseAction,
   moveFeaturedCourseAction,
   removeFeaturedCourseAction,
 } from "./actions";
+import { PickedLists } from "./picked-lists";
+import { MoveButtons, RemoveButton, ShowButton } from "./row-controls";
 
 export type Course = {
   id: string;
@@ -18,6 +15,8 @@ export type Course = {
   title: string;
   description: string | null;
 };
+
+const MAX = 3;
 
 export function CoursesTab({
   featured,
@@ -27,123 +26,45 @@ export function CoursesTab({
   available: Course[];
 }) {
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold">
-              Featured on landing ({featured.length}/3)
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              These appear in the Courses section, in this order.
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" render={<Link href="/admin/courses" />}>
-            <ExternalLink className="size-4" />
-            Manage courses
-          </Button>
-        </div>
-
-        {featured.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            None picked yet, so the homepage shows the first three by title.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {featured.map((c, idx) => (
-              <li
-                key={c.id}
-                className="flex items-center gap-3 rounded-lg border bg-card p-3"
-              >
-                <span className="text-sm font-mono text-muted-foreground">
-                  {idx + 1}
-                </span>
-                <div className="flex-1">
-                  <p className="font-medium">{c.title}</p>
-                  <Badge variant="secondary" className="mt-1">{c.code}</Badge>
-                </div>
-                <div className="flex gap-1">
-                  <form action={moveFeaturedCourseAction}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <input type="hidden" name="direction" value="up" />
-                    <Button type="submit" size="icon-sm" aria-label={`Move ${c.title} up`} variant="ghost" disabled={idx === 0}>
-                      <ArrowUp className="size-4" />
-                    </Button>
-                  </form>
-                  <form action={moveFeaturedCourseAction}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <input type="hidden" name="direction" value="down" />
-                    <Button type="submit" size="icon-sm" aria-label={`Move ${c.title} down`} variant="ghost" disabled={idx === featured.length - 1}>
-                      <ArrowDown className="size-4" />
-                    </Button>
-                  </form>
-                  <form action={removeFeaturedCourseAction}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <Button type="submit" size="icon-sm" aria-label={`Remove ${c.title}`} variant="ghost">
-                      <X className="size-4" />
-                    </Button>
-                  </form>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">Available courses</h2>
-          <p className="text-sm text-muted-foreground">
-            Click + to feature on the landing page.
-          </p>
-        </div>
-
-        {available.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No more courses to feature.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {available.map((c) => (
-              <li
-                key={c.id}
-                className="flex items-center gap-3 rounded-lg border p-3"
-              >
-                <div className="flex-1">
-                  <p className="font-medium">{c.title}</p>
-                  <Badge variant="secondary" className="mt-1">{c.code}</Badge>
-                </div>
-                <FeatureCourseButton id={c.id} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+    <PickedLists
+      max={MAX}
+      emptyText="Nothing picked, so the homepage shows the first three by title."
+      shown={featured.map((c, i) => (
+        <Row key={c.id} course={c}>
+          <MoveButtons
+            id={c.id}
+            name={c.title}
+            action={moveFeaturedCourseAction}
+            isFirst={i === 0}
+            isLast={i === featured.length - 1}
+          />
+          <RemoveButton id={c.id} name={c.title} action={removeFeaturedCourseAction} />
+        </Row>
+      ))}
+      restEmptyText="Nothing else to pick."
+      rest={available.map((c) => (
+        <Row key={c.id} course={c}>
+          <ShowButton
+            id={c.id}
+            name={c.title}
+            action={addFeaturedCourseAction}
+            full={featured.length >= MAX}
+          />
+        </Row>
+      ))}
+    />
   );
 }
 
-function FeatureCourseButton({ id }: { id: string }) {
-  const [pending, startTransition] = useTransition();
-  function handleClick() {
-    const fd = new FormData();
-    fd.append("id", id);
-    startTransition(async () => {
-      const result = await addFeaturedCourseAction(fd);
-      if (result?.error) toast.error(result.error);
-      else if (result?.success) toast.success(result.success);
-    });
-  }
+function Row({ course, children }: { course: Course; children: React.ReactNode }) {
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      onClick={handleClick}
-      disabled={pending}
-    >
-      <Plus className="size-4" />
-      Feature
-    </Button>
+    <li className="flex items-center gap-4 px-5 py-3.5">
+      <CourseTile code={course.code} />
+      <div className="min-w-0 flex-1">
+        <p className="break-words font-medium">{course.title}</p>
+        <p className="text-xs text-muted-foreground">{course.code}</p>
+      </div>
+      <div className="flex shrink-0">{children}</div>
+    </li>
   );
 }
