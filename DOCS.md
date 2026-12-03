@@ -238,7 +238,6 @@ Blocked users: a `databaseHooks.session.create.before` hook refuses new sessions
 /student                   Student overview
 /student/courses           Browse & enroll in courses
 /student/grades            View own grade transcript
-/student/timetable         Weekly schedule (v2 placeholder)
 
 /profile                   Edit own name & avatar (all roles)
 ```
@@ -465,7 +464,7 @@ Defined in `src/components/dashboard/nav-config.ts`. Each role gets its own side
 
 **Student**
 - Overview → Dashboard
-- Learning → Courses, My Grades, Timetable
+- Learning → Courses, My Grades
 
 ---
 

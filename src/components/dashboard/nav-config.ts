@@ -3,7 +3,6 @@ import {
   Users,
   BookOpen,
   GraduationCap,
-  Calendar,
   ClipboardList,
   FileText,
   Newspaper,
@@ -76,7 +75,6 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       items: [
         { title: COURSES, href: "/student/courses", icon: BookOpen },
         { title: "My Grades", href: "/student/grades", icon: GraduationCap },
-        { title: "Timetable", href: "/student/timetable", icon: Calendar },
       ],
     },
   ],

@@ -111,7 +111,7 @@ export const siteConfig: SiteConfig = {
   shortName: process.env.NEXT_PUBLIC_SITE_SHORT_NAME || "La-La",
   description:
     process.env.NEXT_PUBLIC_SITE_DESCRIPTION ||
-    "One place for students to track grades and timetables, teachers to manage their classes, and admins to run the school.",
+    "One place for students to follow their courses and grades, teachers to manage their classes, and admins to run the school.",
   tagline: process.env.NEXT_PUBLIC_SITE_TAGLINE || "A private-school platform.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   founded: Number(process.env.NEXT_PUBLIC_SITE_FOUNDED) || 2026,

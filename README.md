@@ -1,7 +1,7 @@
 # La-La Learn
 
-A private-school management platform. One place for students to track grades and
-timetables, teachers to manage their classes, and admins to run the school —
+A private-school management platform. One place for students to follow their courses
+and grades, teachers to manage their classes, and admins to run the school —
 plus a public marketing site the school controls from the dashboard.
 
 ## Stack
@@ -46,7 +46,6 @@ Every hosted service below has a free plan that needs **no credit card**.
 ### Student dashboard (`/student`)
 - Browse courses and request enrollment
 - View personal grades per course
-- View timetable
 
 ### Shared
 - Profile page — edit full name and upload avatar (updates landing page teacher card automatically)
@@ -164,7 +163,6 @@ there is exactly one row per person.
 | `/student` | Student only | Dashboard |
 | `/student/courses` | Student only | Browse + enroll |
 | `/student/grades` | Student only | Personal grades |
-| `/student/timetable` | Student only | Timetable |
 
 ## Folder layout
 
