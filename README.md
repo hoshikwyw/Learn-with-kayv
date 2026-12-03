@@ -42,7 +42,7 @@ Every hosted service below has a free plan that needs **no credit card**.
 - View assigned courses and navigate into each one
 - See the week's classes across assigned courses
 - Add and reorder lessons for assigned courses, and see which ones each student has done
-- Add grades for students approved into their courses (pick course → student), and see recent entries
+- Add grades for students approved into their courses (pick course → student); change or delete the ones they entered
 
 ### Student dashboard (`/student`)
 - Browse courses and request enrollment
@@ -173,7 +173,7 @@ there is exactly one row per person.
 | `/teacher` | Teacher only | Assigned courses |
 | `/teacher/courses/[id]` | Assigned teacher only | Lessons + enrolled students |
 | `/teacher/timetable` | Teacher only | Weekly teaching timetable |
-| `/teacher/grades` | Teacher only | Add a grade + recent grades |
+| `/teacher/grades` | Teacher only | Add, correct and delete grades |
 | `/student` | Student only | Dashboard |
 | `/student/courses` | Student only | Browse + enroll |
 | `/student/courses/[id]` | Approved students | Lessons, class times, teachers |

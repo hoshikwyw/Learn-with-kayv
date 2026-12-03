@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { asc, desc, eq, and } from "drizzle-orm";
 import { ClipboardList } from "lucide-react";
 import { alias } from "drizzle-orm/pg-core";
@@ -13,20 +14,29 @@ import { requireRole } from "@/lib/auth/guards";
 import { displayName, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CourseTile } from "@/components/courses/course-tile";
 import { Panel } from "@/components/dashboard/panel";
 import { GradeForm, type GradeFormCourse } from "./grade-form";
+import { GradeRow } from "./grade-row";
 
 export const metadata = { title: "Grades" };
 
 const RECENT_LIMIT = 20;
+/** Keeps "show all" from building an endless page after years of grades. */
+const ALL_LIMIT = 1000;
 
-export default async function TeacherGradesPage() {
+export default async function TeacherGradesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ all?: string }>;
+}) {
   const { user } = await requireRole("teacher");
+  const showAll = (await searchParams).all === "1";
 
   const student = alias(profiles, "student");
 
-  const [rosterRows, recent] = await Promise.all([
+  const mine = eq(grades.teacher_id, user.id);
+
+  const [rosterRows, entered, total] = await Promise.all([
     // My courses, each with its approved students (left join keeps empty ones).
     db
       .select({
@@ -54,6 +64,7 @@ export default async function TeacherGradesPage() {
     db
       .select({
         id: grades.id,
+        course_id: grades.course_id,
         score: grades.score,
         created_at: grades.created_at,
         code: courses.code,
@@ -63,9 +74,11 @@ export default async function TeacherGradesPage() {
       .from(grades)
       .innerJoin(courses, eq(courses.id, grades.course_id))
       .innerJoin(student, eq(student.id, grades.student_id))
-      .where(eq(grades.teacher_id, user.id))
+      .where(mine)
       .orderBy(desc(grades.created_at))
-      .limit(RECENT_LIMIT),
+      .limit(showAll ? ALL_LIMIT : RECENT_LIMIT),
+
+    db.$count(grades, mine),
   ]);
 
   // Fold the flat join into course → students.
@@ -90,7 +103,7 @@ export default async function TeacherGradesPage() {
     <>
       <PageHeader
         title="Grades"
-        description="Record scores for the students in your courses."
+        description="Record scores for the students in your courses, and correct your own."
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
@@ -106,34 +119,43 @@ export default async function TeacherGradesPage() {
         </Panel>
 
         <Panel
-          title="Recently entered"
-          description={`Your last ${RECENT_LIMIT} grades.`}
+          title={showAll ? "All your grades" : "Recently entered"}
+          count={total}
           flush
         >
-          {recent.length === 0 ? (
+          {entered.length === 0 ? (
             <EmptyState icon={ClipboardList} title="No grades recorded yet." />
           ) : (
             <ul className="divide-y divide-border">
-              {recent.map((g) => (
-                <li key={g.id} className="flex items-center gap-4 px-5 py-3.5">
-                  <CourseTile code={g.code} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">
-                      {displayName({
-                        full_name: g.studentName,
-                        email: g.studentEmail,
-                      })}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {g.code} · {formatDate(g.created_at)}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-lg font-semibold tabular-nums">
-                    {g.score}
-                  </span>
-                </li>
+              {entered.map((g) => (
+                <GradeRow
+                  key={g.id}
+                  grade={{
+                    id: g.id,
+                    code: g.code,
+                    score: g.score,
+                    date: formatDate(g.created_at),
+                    studentName: displayName({
+                      full_name: g.studentName,
+                      email: g.studentEmail,
+                    }),
+                  }}
+                  // The actions refuse a course they have been taken off.
+                  canEdit={byCourse.has(g.course_id)}
+                />
               ))}
             </ul>
+          )}
+          {(showAll || total > entered.length) && (
+            <div className="border-t px-5 py-3">
+              <Link
+                href={showAll ? "/teacher/grades" : "/teacher/grades?all=1"}
+                scroll={false}
+                className="inline-block rounded-md py-1.5 font-medium text-primary hover:underline"
+              >
+                {showAll ? "Show only recent grades" : `Show all ${total}`}
+              </Link>
+            </div>
           )}
         </Panel>
       </div>

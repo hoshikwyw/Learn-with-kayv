@@ -4,10 +4,18 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, grades, profiles, studentEnrollments } from "@/db/schema";
-import { authorizeCourseStaff } from "@/lib/auth/guards";
+import { authorize, authorizeCourseStaff } from "@/lib/auth/guards";
 import { isUuid } from "@/lib/ids";
 import { displayName } from "@/lib/format";
+import { parseScore } from "@/lib/score";
 import type { ActionState } from "@/lib/actions/state";
+
+function revalidateGrades() {
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+  revalidatePath("/teacher/grades");
+  revalidatePath("/student/grades");
+}
 
 export async function addGradeAction(
   _prev: ActionState,
@@ -15,7 +23,6 @@ export async function addGradeAction(
 ): Promise<ActionState> {
   const courseId = String(formData.get("course_id") ?? "");
   const studentId = String(formData.get("student_id") ?? "");
-  const rawScore = String(formData.get("score") ?? "").trim();
 
   if (!isUuid(courseId)) return { error: "Pick a course." };
   if (!isUuid(studentId)) return { error: "Pick a student." };
@@ -24,14 +31,9 @@ export async function addGradeAction(
   const auth = await authorizeCourseStaff(courseId);
   if (!auth.ok) return { error: auth.error };
 
-  const score = Number(rawScore);
-  if (rawScore === "" || !Number.isFinite(score) || score < 0 || score > 100) {
-    return { error: "Score must be a number from 0 to 100." };
-  }
-  // The column is numeric(5,2): reject what it would silently round.
-  if (Math.round(score * 100) !== score * 100) {
-    return { error: "Use at most two decimal places." };
-  }
+  const parsed = parseScore(formData.get("score"));
+  if ("error" in parsed) return parsed;
+  const { score } = parsed;
 
   // Only students approved into THIS course can be graded in it.
   const [enrolled] = await db
@@ -62,11 +64,61 @@ export async function addGradeAction(
     score,
   });
 
-  revalidatePath("/teacher");
-  revalidatePath("/student");
-  revalidatePath("/teacher/grades");
-  revalidatePath("/student/grades");
+  revalidateGrades();
   return {
     success: `Saved ${score} for ${displayName(enrolled)} in ${enrolled.code}.`,
   };
+}
+
+/**
+ * Checks that the caller may change grade `id`: they entered it, and are still
+ * assigned to its course. The same error for a missing grade and for someone
+ * else's, so ids can't be probed.
+ */
+async function authorizeOwnGrade(id: string) {
+  const auth = await authorize("admin", "teacher");
+  if (!auth.ok) return auth;
+
+  const notYours = { ok: false as const, error: "You can only change grades you entered." };
+  if (!isUuid(id)) return notYours;
+  const [grade] = await db
+    .select({ course_id: grades.course_id })
+    .from(grades)
+    .where(and(eq(grades.id, id), eq(grades.teacher_id, auth.user.id)))
+    .limit(1);
+  return grade ? authorizeCourseStaff(grade.course_id) : notYours;
+}
+
+export async function updateGradeAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const id = String(formData.get("id") ?? "");
+  const auth = await authorizeOwnGrade(id);
+  if (!auth.ok) return { error: auth.error };
+
+  const parsed = parseScore(formData.get("score"));
+  if ("error" in parsed) return parsed;
+
+  const updated = await db
+    .update(grades)
+    .set({ score: parsed.score })
+    .where(and(eq(grades.id, id), eq(grades.teacher_id, auth.user.id)))
+    .returning({ id: grades.id });
+  if (updated.length === 0) return { error: "That grade no longer exists." };
+
+  revalidateGrades();
+  return { success: `Changed to ${parsed.score}.` };
+}
+
+export async function deleteGradeAction(id: string): Promise<ActionState> {
+  const auth = await authorizeOwnGrade(id);
+  if (!auth.ok) return { error: auth.error };
+
+  await db
+    .delete(grades)
+    .where(and(eq(grades.id, id), eq(grades.teacher_id, auth.user.id)));
+
+  revalidateGrades();
+  return { success: "Grade deleted." };
 }
