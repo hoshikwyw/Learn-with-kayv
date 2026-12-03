@@ -45,7 +45,18 @@ export async function updateSession(request: NextRequest) {
   // Public pages don't need the session at all.
   if (!requiresAuth(pathname) && !isLogin) return NextResponse.next();
 
-  const session = await auth.api.getSession({ headers: request.headers });
+  let session;
+  try {
+    session = await auth.api.getSession({ headers: request.headers });
+  } catch (error) {
+    // The database is unreachable. Nobody gets in unchecked: show a message
+    // at this address instead of the page.
+    console.error("[middleware] Could not read the session:", error);
+    const url = request.nextUrl.clone();
+    url.pathname = "/unavailable";
+    url.search = "";
+    return NextResponse.rewrite(url, { status: 503 });
+  }
   const profile = session ? toProfile(session.user) : null;
 
   // Blocked accounts are treated as signed out — and told why. (Their

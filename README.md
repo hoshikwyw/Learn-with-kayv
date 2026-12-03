@@ -135,6 +135,16 @@ npm run db:migrate    # applies it to DATABASE_URL_UNPOOLED (or DATABASE_URL)
 npm run db:studio     # browse / edit data in the browser
 ```
 
+### On Vercel, migrations run by themselves
+
+Every **production** deploy applies pending migrations before it builds
+(`scripts/migrate-on-deploy.mjs`, via `vercel.json`). If one fails, nothing is
+applied, the deploy stops and the live version stays up. Preview deploys skip
+this, so a preview of a branch with a new migration needs its own database.
+
+The live version keeps running while the new one builds, so a migration must
+not remove or rename something it still uses. Do that in a later deploy.
+
 | Migration | What it creates |
 |---|---|
 | `0000_init.sql` | All app tables, enums, indexes and constraints |
@@ -225,6 +235,13 @@ update profiles set role = 'teacher' where email = 'someone@school.edu';
 ## Course colours
 
 Every course gets its own colour and generated cover, worked out from its code, so nothing needs uploading. A course photo, when there is one, replaces the cover. Changing a course code changes both. See `src/lib/course-color.ts`; the shades are `.course-color` in `src/app/globals.css`.
+
+## Error pages
+
+`error.tsx` and `not-found.tsx` exist at the root and in each section, so the
+header or sidebar stays. Visitors see an error code, never the real message;
+search for that code in Vercel → **Logs** to find it. `/unavailable` is what the
+middleware shows when the database can't be reached.
 
 ## Image storage
 
