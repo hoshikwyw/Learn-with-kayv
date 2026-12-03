@@ -26,6 +26,14 @@ export type ClassTime = {
   room: string | null;
 };
 
+/** A class time plus the course it belongs to, for a person's week. */
+export type WeekClass = ClassTime & {
+  course_id: string;
+  code: string;
+  title: string;
+  teacherName: string | null;
+};
+
 export function weekdayLabel(day: number): string {
   return WEEKDAYS.find((d) => d.value === day)?.label ?? "—";
 }

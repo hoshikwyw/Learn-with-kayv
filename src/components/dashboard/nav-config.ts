@@ -7,6 +7,7 @@ import {
   FileText,
   Newspaper,
   ClipboardCheck,
+  CalendarDays,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/db";
@@ -59,6 +60,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Teaching",
       items: [
+        { title: "Timetable", href: "/teacher/timetable", icon: CalendarDays },
         { title: "Grades", href: "/teacher/grades", icon: ClipboardList },
       ],
     },
@@ -74,6 +76,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       label: "Learning",
       items: [
         { title: COURSES, href: "/student/courses", icon: BookOpen },
+        { title: "Timetable", href: "/student/timetable", icon: CalendarDays },
         { title: "My Grades", href: "/student/grades", icon: GraduationCap },
       ],
     },

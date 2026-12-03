@@ -249,10 +249,12 @@ Blocked users: a `databaseHooks.session.create.before` hook refuses new sessions
 
 /teacher                   Teacher's course list
 /teacher/courses/[id]      Course viewer + lessons
+/teacher/timetable         My teaching week
 /teacher/grades            Enter grades + recent grades I recorded
 
 /student                   Student overview
 /student/courses           Browse & enroll in courses
+/student/timetable         My class week (approved courses)
 /student/grades            View own grade transcript
 
 /profile                   Edit own name & avatar (all roles)
@@ -476,11 +478,11 @@ Defined in `src/components/dashboard/nav-config.ts`. Each role gets its own side
 
 **Teacher**
 - Overview → Dashboard
-- Teaching → My Courses, Grades
+- Teaching → Timetable, Grades
 
 **Student**
 - Overview → Dashboard
-- Learning → Courses, My Grades
+- Learning → Courses, Timetable, My Grades
 
 ---
 

@@ -40,11 +40,13 @@ Every hosted service below has a free plan that needs **no credit card**.
 
 ### Teacher dashboard (`/teacher`)
 - View assigned courses and navigate into each one
+- See the week's classes across assigned courses
 - Add and reorder lessons for assigned courses
 - Add grades for students approved into their courses (pick course → student), and see recent entries
 
 ### Student dashboard (`/student`)
 - Browse courses and request enrollment
+- See the week's classes for approved courses
 - View personal grades per course
 
 ### Shared
@@ -159,9 +161,11 @@ there is exactly one row per person.
 | `/admin/content` | Admin only | Marketing CMS |
 | `/teacher` | Teacher only | Assigned courses |
 | `/teacher/courses/[id]` | Assigned teacher only | Lessons + enrolled students |
+| `/teacher/timetable` | Teacher only | Weekly teaching timetable |
 | `/teacher/grades` | Teacher only | Add a grade + recent grades |
 | `/student` | Student only | Dashboard |
 | `/student/courses` | Student only | Browse + enroll |
+| `/student/timetable` | Student only | Weekly class timetable |
 | `/student/grades` | Student only | Personal grades |
 
 ## Folder layout
