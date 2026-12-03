@@ -27,7 +27,7 @@ export default async function StudentCoursesPage() {
         description="Browse all available courses and enroll in the ones you want to take."
       />
 
-      <div className="rounded-lg border bg-card">
+      <div className="surface overflow-hidden">
         {list.length === 0 ? (
           <EmptyState icon={BookOpen} title="No courses available yet." />
         ) : (

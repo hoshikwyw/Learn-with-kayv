@@ -26,11 +26,11 @@ export function AppSidebar({ profile }: { profile: Profile }) {
 
   return (
     <Sidebar collapsible="icon" variant="inset">
-      <SidebarHeader role="banner" className="border-b border-sidebar-border/60">
+      <SidebarHeader role="banner" className="pt-3">
         <Brand
           href={null}
           variant="boxed"
-          className="px-2 py-1.5"
+          className="px-2 py-1.5 group-data-[collapsible=icon]:px-0"
           subtitle={ROLE_LABEL[profile.role]}
         />
       </SidebarHeader>
@@ -67,7 +67,7 @@ export function AppSidebar({ profile }: { profile: Profile }) {
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/60">
+      <SidebarFooter>
         <UserMenu profile={profile} />
       </SidebarFooter>
     </Sidebar>

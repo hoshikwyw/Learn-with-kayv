@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, PlayCircle, User } from "lucide-react";
@@ -21,6 +20,7 @@ import { getCourseClassTimes } from "@/db/queries/timetable";
 import { isUuid } from "@/lib/ids";
 import { getCurrentUserAndProfile } from "@/lib/auth/session";
 import { ClassTimeList } from "@/components/timetable/class-time-list";
+import { CourseCover } from "@/components/courses/course-cover";
 import { EnrollButton } from "@/components/courses/enroll-button";
 import { initials } from "@/lib/format";
 
@@ -117,22 +117,14 @@ export default async function PublicCourseDetailPage({
         {/* Left column */}
         <div className="flex flex-col gap-8">
           {/* Course image */}
-          {course.image_url ? (
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
-              <Image
-                src={course.image_url}
-                alt={course.title}
-                fill
-                sizes="(max-width: 1024px) 100vw, 640px"
-                className="object-cover"
-                priority
-              />
-            </div>
-          ) : (
-            <div className="flex aspect-[16/9] w-full items-center justify-center rounded-xl bg-muted">
-              <BookOpen className="size-16 text-muted-foreground/30" />
-            </div>
-          )}
+          <CourseCover
+            src={course.image_url}
+            code={course.code}
+            alt={course.title}
+            sizes="(max-width: 1024px) 100vw, 640px"
+            priority
+            className="rounded-xl"
+          />
 
           {/* Title & description */}
           <div>

@@ -71,6 +71,10 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-course-soft: var(--course-soft);
+  --color-course-ink: var(--course-ink);
+  --color-course-strong: var(--course-strong);
+  --color-course-art-1: var(--course-art-1);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -103,9 +107,9 @@
      past ~0.02 backgrounds start reading as coloured rather than neutral. */
   --neutral-c: 0.006;
 
-  /* Corner rounding. 0 = square · 0.375rem tight · 0.625rem default
+  /* Corner rounding. 0 = square · 0.375rem tight · 0.75rem default
      · 1rem soft. Every radius-* utility scales from this one value. */
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -147,7 +151,7 @@
   --primary: oklch(var(--brand-l) var(--brand-c) var(--brand-h));
   --primary-foreground: oklch(0.985 0 0);
 
-  --secondary: oklch(0.97 var(--neutral-c) var(--brand-h));
+  --secondary: oklch(0.935 var(--neutral-c) var(--brand-h));
   --secondary-foreground: oklch(0.205 var(--neutral-c) var(--brand-h));
   --muted: oklch(0.97 var(--neutral-c) var(--brand-h));
   --muted-foreground: oklch(0.52 var(--neutral-c) var(--brand-h));
@@ -174,11 +178,12 @@
   --chart-4: oklch(0.75 calc(var(--brand-c) * 0.75) calc(var(--brand-h) + 115));
   --chart-5: oklch(0.45 var(--brand-c) calc(var(--brand-h) - 115));
 
-  --sidebar: oklch(0.985 var(--neutral-c) var(--brand-h));
+  /* Also the dashboard's canvas, which white cards sit on. */
+  --sidebar: oklch(0.972 var(--neutral-c) var(--brand-h));
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.97 var(--neutral-c) var(--brand-h));
+  --sidebar-accent: oklch(0.94 var(--neutral-c) var(--brand-h));
   --sidebar-accent-foreground: oklch(0.205 var(--neutral-c) var(--brand-h));
   --sidebar-border: oklch(0.922 var(--neutral-c) var(--brand-h));
   --sidebar-ring: var(--primary);
@@ -224,14 +229,55 @@
   --chart-4: oklch(0.80 calc(var(--brand-c) * 0.75) calc(var(--brand-h) + 115));
   --chart-5: oklch(0.55 var(--brand-c) calc(var(--brand-h) - 115));
 
-  --sidebar: oklch(0.205 var(--neutral-c) var(--brand-h));
+  --sidebar: oklch(0.155 var(--neutral-c) var(--brand-h));
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.269 var(--neutral-c) var(--brand-h));
+  --sidebar-accent: oklch(0.23 var(--neutral-c) var(--brand-h));
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: var(--primary);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   5. COURSE COLOURS — one hue per course, see src/lib/course-color.ts
+   ───────────────────────────────────────────────────────────────────────────
+   Independent of the brand hue: they tell courses apart. Text uses -ink on
+   -soft. The art shades are the same in both modes; they are a picture. */
+
+.course-color {
+  --course-soft: oklch(0.94 0.04 var(--course-h));
+  --course-ink: oklch(0.42 0.12 var(--course-h));
+  --course-strong: oklch(0.6 0.15 var(--course-h));
+  --course-art-1: oklch(0.62 0.14 var(--course-h));
+  --course-art-2: oklch(0.75 0.12 var(--course-h));
+  --course-art-3: oklch(0.89 0.06 var(--course-h));
+  --course-art-4: oklch(0.45 0.11 var(--course-h));
+}
+
+.dark .course-color {
+  --course-soft: oklch(0.29 0.05 var(--course-h));
+  --course-ink: oklch(0.86 0.09 var(--course-h));
+  --course-strong: oklch(0.7 0.14 var(--course-h));
+}
+
+/* A raised panel: what <Card> is made of, for lists and tables too. */
+@utility surface {
+  border-radius: var(--radius-xl);
+  background-color: var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent),
+    0 1px 2px 0 rgb(0 0 0 / 0.04),
+    0 4px 12px -4px rgb(0 0 0 / 0.05);
+}
+
+/* The same panel raised, e.g. `group-hover:surface-lift` on a linked card.
+   Plain `shadow-*` would replace the hairline edge `surface` draws. */
+@utility surface-lift {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 4px 8px -2px rgb(0 0 0 / 0.06),
+    0 16px 28px -8px rgb(0 0 0 / 0.12);
 }
 
 @layer base {

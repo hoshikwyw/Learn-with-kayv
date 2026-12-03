@@ -38,7 +38,7 @@ export default async function StudentGradesPage() {
         description="Every score your teachers have recorded for you."
       />
 
-      <div className="rounded-lg border bg-card">
+      <div className="surface overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

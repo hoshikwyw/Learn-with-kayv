@@ -149,7 +149,6 @@ function AddClassTimeForm({ courseId }: { courseId: string }) {
           id="class-start"
           name="start_time"
           type="time"
-          className="h-9"
           value={start}
           onChange={(e) => setStart(e.target.value)}
           required
@@ -162,7 +161,6 @@ function AddClassTimeForm({ courseId }: { courseId: string }) {
           id="class-end"
           name="end_time"
           type="time"
-          className="h-9"
           value={end}
           onChange={(e) => setEnd(e.target.value)}
           required
@@ -174,7 +172,6 @@ function AddClassTimeForm({ courseId }: { courseId: string }) {
         <Input
           id="class-room"
           name="room"
-          className="h-9"
           placeholder="Room 4"
           maxLength={ROOM_MAX_LENGTH}
           value={room}

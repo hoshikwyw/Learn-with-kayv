@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { MapPin, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { courseColorStyle } from "@/lib/course-color";
 import { formatTimeRange, WEEKDAYS, type WeekClass } from "@/lib/timetable";
 import { cn } from "@/lib/utils";
 import { useToday } from "./use-today";
@@ -43,8 +44,8 @@ export function WeekTimetable({
             key={day.value}
             aria-labelledby={`day-${day.value}`}
             className={cn(
-              "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4",
-              isToday && "border-primary ring-1 ring-primary",
+              "flex min-w-0 flex-col gap-3 surface p-4",
+              isToday && "outline-2 outline-primary",
             )}
           >
             <div className="flex min-h-5 items-center justify-between gap-2">
@@ -62,23 +63,24 @@ export function WeekTimetable({
                   <li key={c.id}>
                     <Link
                       href={`${courseHref}${c.course_id}`}
-                      className="block rounded-lg border-l-4 border-primary bg-muted/60 px-3 py-2.5 text-sm transition-colors hover:bg-muted"
+                      style={courseColorStyle(c.code)}
+                      className="course-color block rounded-lg bg-course-soft px-3 py-2.5 text-sm text-course-ink transition-shadow hover:ring-2 hover:ring-course-strong"
                     >
-                      <span className="block font-medium tabular-nums">
+                      <span className="block font-bold tabular-nums">
                         {formatTimeRange(c)}
                       </span>
-                      <span className="mt-0.5 block break-words">{c.title}</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
+                      <span className="mt-0.5 block break-words font-medium">{c.title}</span>
+                      <span className="mt-1 block text-xs">
                         {c.code}
                       </span>
                       {c.room && (
-                        <span className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
+                        <span className="mt-1 flex items-start gap-1 text-xs">
                           <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
                           <span className="min-w-0 break-words">{c.room}</span>
                         </span>
                       )}
                       {showTeacher && c.teacherName && (
-                        <span className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
+                        <span className="mt-1 flex items-start gap-1 text-xs">
                           <User className="mt-px size-3.5 shrink-0" aria-hidden />
                           <span className="min-w-0 break-words">
                             {c.teacherName}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { CourseTile } from "@/components/courses/course-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatTimeRange, weekdayLabel, type WeekClass } from "@/lib/timetable";
 import { useToday } from "./use-today";
@@ -60,12 +61,10 @@ export function TodayClasses({
         <li key={c.id}>
           <Link
             href={`${courseHref}${c.course_id}`}
-            className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <span className="w-24 shrink-0 font-semibold tabular-nums">
-              {formatTimeRange(c)}
-            </span>
-            <span className="min-w-0 flex-1 basis-48">
+            <CourseTile code={c.code} />
+            <span className="min-w-0 flex-1">
               <span className="block break-words font-medium">{c.title}</span>
               <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                 {c.code}
@@ -76,6 +75,9 @@ export function TodayClasses({
                   </span>
                 )}
               </span>
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">
+              {formatTimeRange(c)}
             </span>
           </Link>
         </li>

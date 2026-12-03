@@ -3,6 +3,7 @@ import { BookOpen, Clock, GraduationCap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CourseTile } from "@/components/courses/course-tile";
 import { SectionCard } from "@/components/dashboard/section-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
@@ -104,9 +105,10 @@ export default async function StudentOverviewPage() {
                         ? `/student/courses/${c.id}`
                         : `/courses/${c.id}`
                     }
-                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <div className="min-w-0">
+                    <CourseTile code={c.code} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{c.title}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {[
@@ -142,9 +144,10 @@ export default async function StudentOverviewPage() {
               {gradeSummary.latest.map((g) => (
                 <li
                   key={g.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5"
+                  className="flex items-center gap-4 px-5 py-3.5"
                 >
-                  <div className="min-w-0">
+                  <CourseTile code={g.code} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{g.title}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {g.code} · {formatDate(g.created_at)}

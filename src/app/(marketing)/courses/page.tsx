@@ -56,7 +56,7 @@ export default async function PublicCoursesPage() {
           {list.map((c) => (
             <Card
               key={c.id}
-              className="group flex flex-col overflow-hidden border-border/60 pt-0 transition-shadow hover:shadow-md"
+              className="group flex flex-col overflow-hidden border-border/60 pt-0 transition-shadow hover:surface-lift"
             >
               {/* Image */}
               {/* Same link as the title below, so keep it out of the tab order. */}
@@ -68,6 +68,7 @@ export default async function PublicCoursesPage() {
               >
                 <CourseCover
                   src={c.image_url}
+                  code={c.code}
                   alt={c.title}
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   zoomOnHover

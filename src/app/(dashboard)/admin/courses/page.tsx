@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { CreateCourseDialog } from "./create-course-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { siteConfig } from "@/config/site";
+import { CourseTile } from "@/components/courses/course-tile";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata = { title: "Courses" };
@@ -41,7 +42,7 @@ export default async function AdminCoursesPage() {
         action={<CreateCourseDialog />}
       />
 
-      <div className="rounded-lg border bg-card">
+      <div className="surface overflow-hidden">
         {list.length === 0 ? (
           <EmptyState icon={BookOpen} title="No courses yet. Create the first one." />
         ) : (
@@ -50,18 +51,14 @@ export default async function AdminCoursesPage() {
               <li key={c.id}>
                 <Link
                   href={`/admin/courses/${c.id}`}
-                  className="group flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-muted/60"
+                  className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                      {c.code}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="truncate font-medium">{c.title}</span>
-                      {c.teacherName && (
-                        <p className="truncate text-xs text-muted-foreground">{c.teacherName}</p>
-                      )}
-                    </div>
+                  <CourseTile code={c.code} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{c.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {c.code} · {c.teacherName ?? "No main teacher"}
+                    </p>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5" />
                 </Link>

@@ -228,7 +228,7 @@ function AssignForm({
         </SelectContent>
       </Select>
 
-      <Button type="submit" size="sm" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         <Plus className="size-4" />
         {pending ? "Assigning..." : "Assign"}
       </Button>

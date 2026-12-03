@@ -211,7 +211,7 @@ export default async function LandingPage() {
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-6 shadow-xs transition-shadow hover:shadow-md"
+                    className="flex flex-col gap-3 surface p-6 transition-shadow hover:surface-lift"
                   >
                     <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Icon className="size-5" aria-hidden />
@@ -246,8 +246,8 @@ export default async function LandingPage() {
                 href={`/courses/${c.id}`}
                 className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Card className="h-full overflow-hidden border-border/60 pt-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-lg motion-reduce:transform-none">
-                  <CourseCover src={c.image_url} alt={c.title} zoomOnHover />
+                <Card className="h-full overflow-hidden border-border/60 pt-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:surface-lift motion-reduce:transform-none">
+                  <CourseCover src={c.image_url} code={c.code} alt={c.title} zoomOnHover />
                   <CardHeader>
                     <Badge variant="secondary" className="w-fit">
                       {c.code}

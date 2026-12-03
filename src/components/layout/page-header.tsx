@@ -34,7 +34,7 @@ export function PageHeader({
   const heading = (
     <div className={cn(!action && className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <Heading className="text-2xl font-semibold tracking-tight">
+        <Heading className="text-balance text-2xl font-bold tracking-tight sm:text-[1.75rem] sm:leading-9">
           {title}
         </Heading>
         {children}

@@ -89,8 +89,8 @@ export default async function TeacherOverviewPage() {
                 href={`/teacher/courses/${c.id}`}
                 className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Card className="h-full pt-0 transition-shadow group-hover:shadow-md">
-                  <CourseCover src={c.image_url} alt="" zoomOnHover />
+                <Card className="h-full pt-0 transition-shadow group-hover:surface-lift">
+                  <CourseCover src={c.image_url} code={c.code} alt="" zoomOnHover />
                   <CardHeader>
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="secondary">{c.code}</Badge>

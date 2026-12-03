@@ -222,6 +222,10 @@ To change a role manually via SQL:
 update profiles set role = 'teacher' where email = 'someone@school.edu';
 ```
 
+## Course colours
+
+Every course gets its own colour and generated cover, worked out from its code, so nothing needs uploading. A course photo, when there is one, replaces the cover. Changing a course code changes both. See `src/lib/course-color.ts`; the shades are `.course-color` in `src/app/globals.css`.
+
 ## Image storage
 
 Uploads go to one Vercel Blob store, in a folder per kind:
